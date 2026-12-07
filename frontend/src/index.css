@@ -2,16 +2,20 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0b0d10;
-  --bg-panel: #111419;
-  --bg-elevated: #171b22;
-  --border-subtle: #232934;
-  --text-primary: #eef2f6;
-  --text-muted: #8b95a5;
-  --accent: #4f8ff7;
-  --accent-soft: rgba(79, 143, 247, 0.14);
-  --scrollbar-track: #111419;
-  --scrollbar-thumb: #313947;
+  --bg-canvas: #141413;
+  --bg-sidebar: #1b1a17;
+  --bg-card: #1f1e1b;
+  --bg-elevated: #282723;
+  --bg-popover: #262521;
+  --border-subtle: #2f2e29;
+  --border-strong: #3c3a34;
+  --text-primary: #ecebe6;
+  --text-muted: #9c998f;
+  --accent: #d97757;
+  --accent-hover: #e3886a;
+  --accent-soft: rgba(217, 119, 87, 0.14);
+  --scrollbar-track: #1b1a17;
+  --scrollbar-thumb: #3c3a34;
 
   accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -34,9 +38,21 @@ pre,
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:where(a:any-link, button, input, textarea, [tabindex]):focus-visible {
+:where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+}
+
+dialog::backdrop {
+  background: rgba(10, 10, 9, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .workspace-tab {
@@ -64,6 +80,7 @@ pre,
   }
   .scroller::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
+    border-radius: 999px;
   }
   .scroller::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
