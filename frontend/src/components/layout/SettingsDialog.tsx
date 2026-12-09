@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, KeyRound, ShieldAlert, X } from "lucide-react";
+import type { HealthPayload } from "@/lib/types";
 
 export interface WorkspaceProfile {
   displayName: string;
@@ -9,15 +10,7 @@ export interface WorkspaceProfile {
 
 export type HealthInfo =
   | { status: "checking" }
-  | {
-      status: "online";
-      phase: number;
-      chains?: {
-        research?: string[];
-        fast?: string[];
-        studio?: string[];
-      };
-    }
+  | ({ status: "online" } & HealthPayload)
   | { status: "offline"; message: string };
 
 interface SettingsDialogProps {
@@ -71,7 +64,6 @@ export function SettingsDialog({
     }
   }, [open]);
 
-  // Fallback light-dismiss for browsers without <dialog closedby="any">
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
@@ -233,7 +225,7 @@ export function SettingsDialog({
                 API Bearer Token (<code className="font-mono text-[#ecebe6]">APP_TOKEN</code>)
               </label>
               <span id="app-token-hint" className="mb-1.5 block text-[11px] text-[#838076]">
-                Stored in browser localStorage and sent on protected Phase 2+ routes.
+                Stored in browser localStorage and sent on all protected endpoints.
               </span>
               <div className="relative">
                 <input
@@ -270,7 +262,7 @@ export function SettingsDialog({
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-[#ecebe6]">
                   {health.status === "online"
-                    ? `Online · P${health.phase}`
+                    ? `Online · P${health.phase} · Mongo: ${health.mongo ?? "unknown"}`
                     : health.status === "checking"
                       ? "Checking…"
                       : "Offline"}

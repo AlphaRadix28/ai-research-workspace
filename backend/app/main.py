@@ -1,17 +1,36 @@
-"""FastAPI entrypoint for the AI Research Workspace (Phase 1 baseline)."""
+"""FastAPI entrypoint for the AI Research Workspace (Phase 2)."""
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
+from app.db import close_mongo, init_mongo
+from app.routes.notebooks import router as notebooks_router
+from app.schemas import ErrorResponse, WorkspaceError
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     cfg = settings or get_settings()
-    app = FastAPI(title="AI Research Workspace API", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        await init_mongo(application, cfg)
+        try:
+            yield
+        finally:
+            await close_mongo(application)
+
+    app = FastAPI(title="AI Research Workspace API", version="0.2.0", lifespan=lifespan)
+
+    # Override get_settings when a custom Settings instance is passed (e.g. tests)
+    if settings is not None:
+        app.dependency_overrides[get_settings] = lambda: cfg
 
     origin_base = (cfg.frontend_url or "http://localhost:5173").rstrip("/")
     allowed_origins = {origin_base}
@@ -26,13 +45,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.exception_handler(WorkspaceError)
+    async def handle_workspace_error(
+        _request: Request, exc: WorkspaceError
+    ) -> JSONResponse:
+        payload = ErrorResponse(
+            code=exc.code,
+            message=exc.message,
+            retry_after=exc.retry_after,
+        )
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=payload.model_dump(exclude_none=True),
+        )
+
     @app.get("/health")
-    async def health() -> dict[str, object]:
+    async def health(request: Request) -> dict[str, object]:
         """Unauthenticated liveness probe; requires no MongoDB or R2 config."""
+        mongo_ready = getattr(request.app.state, "db", None) is not None
         return {
             "status": "ok",
             "service": "api",
-            "phase": 1,
+            "phase": 2,
+            "mongo": "connected" if mongo_ready else "unconfigured",
             "chains": {
                 "research": [f"{e.provider}:{e.model}" for e in cfg.chain_research],
                 "fast": [f"{e.provider}:{e.model}" for e in cfg.chain_fast],
@@ -40,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         }
 
+    app.include_router(notebooks_router)
     return app
 
 

@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import {
   AppSidebar,
-  type NotebookPreview,
+  type NotebooksLoadState,
 } from "@/components/layout/AppSidebar";
 import {
   SettingsDialog,
@@ -23,18 +23,19 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import {
+  API_BASE_URL,
+  ApiClientError,
+  createNotebook,
+  deleteNotebook,
+  fetchHealth,
+  fetchNotebooks,
+} from "@/lib/api";
+import type { Notebook } from "@/lib/types";
 
 type PaneId = "sources" | "thread" | "studio";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.toString().replace(/\/+$/, "") ||
-  "http://localhost:8000";
-
 const PROFILE_STORAGE_KEY = "rw_workspace_profile_v1";
-
-const DEFAULT_NOTEBOOKS: NotebookPreview[] = [
-  { id: "sample-1", title: "Untitled Notebook", sourceCount: 0 },
-];
 
 const PANE_META: Array<{ id: PaneId; label: string }> = [
   { id: "sources", label: "Sources" },
@@ -74,8 +75,12 @@ export function App() {
     "general" | "models" | "shortcuts"
   >("general");
 
-  const [notebooks] = useState<NotebookPreview[]>(DEFAULT_NOTEBOOKS);
-  const [activeNotebookId, setActiveNotebookId] = useState(DEFAULT_NOTEBOOKS[0].id);
+  const [notebooks, setNotebooks] = useState<Notebook[]>([]);
+  const [notebooksState, setNotebooksState] = useState<NotebooksLoadState>({
+    status: "unauthorized",
+    message: "Set APP_TOKEN in Settings to load notebooks.",
+  });
+  const [activeNotebookId, setActiveNotebookId] = useState<string | null>(null);
 
   const [isNarrow, setIsNarrow] = useState<boolean>(() =>
     typeof window !== "undefined"
@@ -85,30 +90,14 @@ export function App() {
   const [activeTab, setActiveTab] = useState<PaneId>("thread");
 
   const activeNotebook =
-    notebooks.find((n) => n.id === activeNotebookId) || notebooks[0];
+    notebooks.find((n) => n.id === activeNotebookId) ?? notebooks[0] ?? null;
 
   const checkHealth = useCallback(async (signal?: AbortSignal) => {
     setHealth({ status: "checking" });
     try {
-      const response = await fetch(`${API_BASE_URL}/health`, { signal });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const data = (await response.json()) as {
-        status?: string;
-        phase?: number;
-        chains?: {
-          research?: string[];
-          fast?: string[];
-          studio?: string[];
-        };
-      };
+      const data = await fetchHealth(signal);
       if (data.status === "ok") {
-        setHealth({
-          status: "online",
-          phase: data.phase ?? 1,
-          chains: data.chains,
-        });
+        setHealth({ ...data, status: "online" });
         return;
       }
       setHealth({ status: "offline", message: "Unexpected /health payload" });
@@ -123,11 +112,61 @@ export function App() {
     }
   }, []);
 
+  const loadNotebooks = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!profile.appToken) {
+        setNotebooks([]);
+        setActiveNotebookId(null);
+        setNotebooksState({
+          status: "unauthorized",
+          message: "Set APP_TOKEN in Settings to load notebooks.",
+        });
+        return;
+      }
+
+      setNotebooksState({ status: "loading" });
+      try {
+        const items = await fetchNotebooks(profile.appToken, signal);
+        setNotebooks(items);
+        setActiveNotebookId((prev) =>
+          prev && items.some((item) => item.id === prev)
+            ? prev
+            : (items[0]?.id ?? null),
+        );
+        setNotebooksState({ status: "ready" });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (err instanceof ApiClientError && err.status === 401) {
+          setNotebooks([]);
+          setActiveNotebookId(null);
+          setNotebooksState({
+            status: "unauthorized",
+            message: err.message || "Invalid APP_TOKEN.",
+          });
+          return;
+        }
+        setNotebooksState({
+          status: "error",
+          message: err instanceof Error ? err.message : "Could not load notebooks",
+        });
+      }
+    },
+    [profile.appToken],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     void checkHealth(controller.signal);
     return () => controller.abort();
   }, [checkHealth]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadNotebooks(controller.signal);
+    return () => controller.abort();
+  }, [loadNotebooks]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 899px)");
@@ -140,7 +179,6 @@ export function App() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Global keyboard shortcuts: Ctrl/Cmd+B (sidebar) and Ctrl/Cmd+, (settings)
   useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
@@ -170,6 +208,30 @@ export function App() {
     }
   };
 
+  const handleCreateNotebook = async (title: string) => {
+    if (!profile.appToken) {
+      setSettingsSection("general");
+      setSettingsOpen(true);
+      throw new Error("Set APP_TOKEN in Settings first.");
+    }
+    const created = await createNotebook(profile.appToken, title);
+    setNotebooks((prev) => [created, ...prev]);
+    setActiveNotebookId(created.id);
+    setNotebooksState({ status: "ready" });
+  };
+
+  const handleDeleteNotebook = async (notebookId: string) => {
+    if (!profile.appToken) return;
+    await deleteNotebook(profile.appToken, notebookId);
+    setNotebooks((prev) => {
+      const remaining = prev.filter((nb) => nb.id !== notebookId);
+      setActiveNotebookId((curr) =>
+        curr === notebookId ? (remaining[0]?.id ?? null) : curr,
+      );
+      return remaining;
+    });
+  };
+
   const openSettings = (section: "general" | "models" | "shortcuts" = "general") => {
     setSettingsSection(section);
     setSettingsOpen(true);
@@ -190,14 +252,17 @@ export function App() {
 
   return (
     <div className="flex h-full bg-[#141413] text-[#ecebe6]">
-      {/* Persistent collapsible desktop sidebar (hidden on mobile unless drawer open) */}
       {!isNarrow || mobileSidebarOpen ? (
         <AppSidebar
           collapsed={!isNarrow && sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           notebooks={notebooks}
-          activeNotebookId={activeNotebookId}
+          notebooksState={notebooksState}
+          activeNotebookId={activeNotebook?.id ?? null}
           onSelectNotebook={setActiveNotebookId}
+          onCreateNotebook={handleCreateNotebook}
+          onDeleteNotebook={handleDeleteNotebook}
+          onReloadNotebooks={() => void loadNotebooks()}
           profile={profile}
           health={health}
           onOpenSettings={openSettings}
@@ -222,7 +287,7 @@ export function App() {
               </button>
             ) : null}
             <h1 className="truncate text-sm font-semibold tracking-tight text-[#ecebe6]">
-              {activeNotebook.title}
+              {activeNotebook?.title ?? "No Notebook Selected"}
             </h1>
           </div>
 

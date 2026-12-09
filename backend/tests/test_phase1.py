@@ -83,7 +83,7 @@ def test_lazy_validation_allows_health_without_mongo_or_r2(tmp_path: Path) -> No
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["phase"] == 1
+    assert isinstance(body["phase"], int) and body["phase"] >= 1
     assert "research" in body["chains"]
 
 
