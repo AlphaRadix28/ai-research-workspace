@@ -1,28 +1,13 @@
-import {
-  AudioLines,
-  BookOpenCheck,
-  Clock,
-  FileText,
-  HelpCircle,
-  Network,
-  PanelRightClose,
-  Presentation,
-  Table2,
-} from "lucide-react";
+import { Clock, FileText, PanelRightClose, Table2 } from "lucide-react";
 
 interface StudioPaneProps {
   onCollapse?: () => void;
 }
 
 const STUDIO_TILES = [
-  { label: "Mind Map", phase: "P8", icon: Network, color: "text-[#d97757]" },
   { label: "Reports", phase: "P11", icon: FileText, color: "text-[#58b88a]" },
-  { label: "Flashcards", phase: "P11", icon: BookOpenCheck, color: "text-[#e2a84c]" },
-  { label: "Quiz", phase: "P11", icon: HelpCircle, color: "text-[#66a3d2]" },
   { label: "Data Table", phase: "P11", icon: Table2, color: "text-[#c9b896]" },
-  { label: "Timeline", phase: "P13", icon: Clock, color: "text-[#d96b6b]" },
-  { label: "Audio Overview", phase: "P13", icon: AudioLines, color: "text-[#4eb5a6]" },
-  { label: "Slide Deck", phase: "P13", icon: Presentation, color: "text-[#d8b44c]" },
+  { label: "Timeline", phase: "P13", icon: Clock, color: "text-[#d97757]" },
 ] as const;
 
 export function StudioPane({ onCollapse }: StudioPaneProps) {
@@ -52,8 +37,8 @@ export function StudioPane({ onCollapse }: StudioPaneProps) {
       </div>
 
       <div className="scroller flex flex-1 flex-col gap-3 overflow-y-auto p-3.5">
-        {/* 2-column Studio tool tiles */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Studio tool tiles */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
           {STUDIO_TILES.map(({ label, phase, icon: Icon, color }) => (
             <button
               key={label}
@@ -79,8 +64,8 @@ export function StudioPane({ onCollapse }: StudioPaneProps) {
             Studio output will be saved here
           </p>
           <p className="mt-1.5 text-[11px] leading-relaxed text-[#9c998f]">
-            After adding sources, generate Mind Maps, Study Guides, Flashcards,
-            Quizzes, and Data Tables cached per notebook.
+            After adding sources, generate Reports, Data Tables, and Timelines cached
+            per notebook.
           </p>
         </div>
       </div>

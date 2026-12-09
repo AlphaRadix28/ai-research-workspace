@@ -319,7 +319,7 @@ export function SettingsDialog({
               ["Toggle Left Sidebar", "Ctrl / Cmd + B"],
               ["Open Settings", "Ctrl / Cmd + ,"],
               ["Command Palette (Phase 13)", "Ctrl / Cmd + K"],
-              ["Slash Commands (Phase 13)", "/mindmap  /quiz  /compare  /report"],
+              ["Slash Commands (Phase 13)", "/report  /table  /timeline  /compare"],
             ].map(([label, keys]) => (
               <div
                 key={label}
