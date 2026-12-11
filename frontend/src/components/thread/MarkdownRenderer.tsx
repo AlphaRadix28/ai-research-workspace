@@ -87,8 +87,8 @@ function HighlightedCodeBlock({ language, code }: HighlightedCodeBlockProps) {
   }, [language, code]);
 
   return (
-    <div className="my-2.5 overflow-hidden rounded-xl border border-[#2f2e29] bg-[#141413]">
-      <div className="flex items-center justify-between border-b border-[#2f2e29] px-3 py-1.5 font-mono text-[11px] text-[#9c998f]">
+    <div className="my-2.5 overflow-hidden rounded-xl border border-[#1a1a1c] bg-[#000000]">
+      <div className="flex items-center justify-between border-b border-[#1a1a1c] px-3 py-1.5 font-mono text-[11px] text-[#9c998f]">
         <span>{language || "code"}</span>
       </div>
       <pre className="scroller overflow-x-auto p-3 text-xs leading-relaxed">
@@ -182,22 +182,22 @@ export function MarkdownRenderer({
           ol: ({ children }) => <ol className="list-decimal space-y-1 pl-5">{children}</ol>,
           li: ({ children }) => <li className="leading-relaxed">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-[#d97757]/60 pl-3 text-[#c8c5bc]">
+            <blockquote className="border-l-2 border-[#52525b] pl-3 text-[#c8c5bc]">
               {children}
             </blockquote>
           ),
           table: ({ children }) => (
-            <div className="scroller my-2 overflow-x-auto rounded-lg border border-[#2f2e29]">
+            <div className="scroller my-2 overflow-x-auto rounded-lg border border-[#1a1a1c]">
               <table className="w-full border-collapse text-left text-xs">{children}</table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="border-b border-[#2f2e29] bg-[#282723] px-3 py-1.5 font-medium text-[#ecebe6]">
+            <th className="border-b border-[#1a1a1c] bg-[#101012] px-3 py-1.5 font-medium text-[#ecebe6]">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="border-b border-[#2f2e29]/60 px-3 py-1.5 text-[#c8c5bc]">
+            <td className="border-b border-[#1a1a1c]/60 px-3 py-1.5 text-[#c8c5bc]">
               {children}
             </td>
           ),
@@ -209,7 +209,7 @@ export function MarkdownRenderer({
               return <HighlightedCodeBlock language={match?.[1] ?? "text"} code={raw} />;
             }
             return (
-              <code className="rounded bg-[#282723] px-1.5 py-0.5 font-mono text-xs text-[#ecebe6]">
+              <code className="rounded bg-[#101012] px-1.5 py-0.5 font-mono text-xs text-[#ecebe6]">
                 {children}
               </code>
             );
@@ -227,7 +227,7 @@ export function MarkdownRenderer({
                   type="button"
                   onClick={() => onSelectCitation(target)}
                   title={`${target.title} · ${formatLocatorLabel(target.locator)}`}
-                  className="mx-0.5 inline-flex items-center rounded border border-[#d97757]/40 bg-[#d97757]/15 px-1.5 py-0.5 align-baseline font-mono text-[11px] font-medium text-[#d97757] transition-colors hover:bg-[#d97757]/25"
+                  className="mx-0.5 inline-flex items-center rounded border border-[#ffffff]/40 bg-[#18181b] px-1.5 py-0.5 align-baseline font-mono text-[11px] font-medium text-[#e4e4e7] transition-colors hover:bg-[#27272a]"
                 >
                   {sid}
                 </button>
@@ -243,7 +243,7 @@ export function MarkdownRenderer({
                 href={safe}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#d97757] underline decoration-[#d97757]/50 underline-offset-2 hover:text-[#e3886a]"
+                className="text-[#e4e4e7] underline decoration-[#ffffff]/50 underline-offset-2 hover:text-[#e4e4e7]"
               >
                 {children}
               </a>

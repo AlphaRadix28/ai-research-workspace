@@ -7,7 +7,6 @@ import {
   ChevronUp,
   Cpu,
   FolderKanban,
-  KeyRound,
   Keyboard,
   Layers3,
   Loader2,
@@ -161,7 +160,7 @@ export function AppSidebar({
   const content = (
     <aside
       aria-label="Workspace navigation"
-      className={`flex h-full shrink-0 flex-col border-r border-[#2f2e29] bg-[#1b1a17] transition-[width] duration-150 ${
+      className={`flex h-full shrink-0 flex-col border-r border-[#1f1f23] bg-[#0a0a0c] transition-[width] duration-150 ${
         collapsed ? "w-14" : "w-60"
       }`}
     >
@@ -170,7 +169,7 @@ export function AppSidebar({
         {!collapsed ? (
           <div className="flex items-center gap-2 overflow-hidden">
             <span
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#d97757]/15 font-mono text-[11px] font-semibold text-[#d97757]"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#18181b] font-mono text-[11px] font-semibold text-[#e4e4e7]"
               aria-hidden="true"
             >
               RW
@@ -190,7 +189,7 @@ export function AppSidebar({
             }
           }}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9c998f] transition-colors hover:bg-[#282723] hover:text-[#ecebe6]"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9c998f] transition-colors hover:bg-[#18181b] hover:text-[#ecebe6]"
         >
           {collapsed ? (
             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -210,18 +209,18 @@ export function AppSidebar({
             setCreateError(null);
           }}
           aria-label="New notebook"
-          className={`flex w-full items-center gap-2.5 rounded-xl border border-[#383630] bg-[#282723] text-xs font-medium text-[#ecebe6] transition-colors hover:border-[#d97757]/60 ${
+          className={`flex w-full items-center gap-2.5 rounded-xl border border-[#27272a] bg-[#18181b] text-xs font-medium text-[#ecebe6] transition-colors hover:border-[#52525b] ${
             collapsed ? "justify-center p-2" : "px-3 py-2"
           }`}
         >
-          <Plus className="h-4 w-4 shrink-0 text-[#d97757]" aria-hidden="true" />
+          <Plus className="h-4 w-4 shrink-0 text-[#e4e4e7]" aria-hidden="true" />
           {!collapsed ? <span>New notebook</span> : null}
         </button>
 
         {!collapsed && creating ? (
           <form
             onSubmit={(e) => void handleCreateSubmit(e)}
-            className="mt-1.5 space-y-1.5 rounded-xl border border-[#383630] bg-[#141413] p-2"
+            className="mt-1.5 space-y-1.5 rounded-xl border border-[#27272a] bg-[#000000] p-2"
           >
             <input
               type="text"
@@ -236,7 +235,7 @@ export function AppSidebar({
               }}
               placeholder="Notebook title…"
               aria-label="New notebook title"
-              className="w-full rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2.5 py-1.5 text-xs text-[#ecebe6] placeholder:text-[#7c796f]"
+              className="w-full rounded-md border border-[#1f1f23] bg-[#080808] px-2.5 py-1.5 text-xs text-[#ecebe6] placeholder:text-[#7c796f]"
             />
             {createError ? (
               <p className="text-[11px] text-rose-300">{createError}</p>
@@ -255,7 +254,7 @@ export function AppSidebar({
               <button
                 type="submit"
                 disabled={!newTitle.trim() || createBusy}
-                className="inline-flex items-center gap-1 rounded-md bg-[#d97757] px-2.5 py-1 text-[11px] font-semibold text-[#141413] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md bg-[#ffffff] px-2.5 py-1 text-[11px] font-semibold text-[#000000] disabled:opacity-50"
               >
                 {createBusy ? (
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -290,12 +289,12 @@ export function AppSidebar({
               if (collapsed) onToggleCollapse();
               setRecentsOpen(true);
             }}
-            className={`flex w-full items-center rounded-lg text-xs text-[#ecebe6] transition-colors hover:bg-[#282723]/70 ${
+            className={`flex w-full items-center rounded-lg text-xs text-[#ecebe6] transition-colors hover:bg-[#18181b]/70 ${
               collapsed ? "justify-center p-2" : "justify-between px-2.5 py-2"
             }`}
           >
             <span className="flex items-center gap-2.5">
-              <FolderKanban className="h-4 w-4 shrink-0 text-[#d97757]" aria-hidden="true" />
+              <FolderKanban className="h-4 w-4 shrink-0 text-[#e4e4e7]" aria-hidden="true" />
               {!collapsed ? <span>Notebooks</span> : null}
             </span>
             {!collapsed ? (
@@ -350,31 +349,23 @@ export function AppSidebar({
                   Loading notebooks…
                 </div>
               ) : notebooksState.status === "unauthorized" ? (
-                <div className="space-y-2 rounded-xl border border-[#383630] bg-[#141413] p-2.5 text-xs">
-                  <p className="text-[#9c998f]">{notebooksState.message}</p>
-                  <button
-                    type="button"
-                    onClick={() => onOpenSettings("general")}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#282723] px-2.5 py-1 text-[11px] font-medium text-[#ecebe6] hover:border-[#d97757]"
-                  >
-                    <KeyRound className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
-                    Set APP_TOKEN
-                  </button>
-                </div>
+                <p className="px-2 py-2 text-xs text-[#9c998f]">
+                  No notebooks loaded.
+                </p>
               ) : notebooksState.status === "error" ? (
-                <div className="space-y-2 rounded-xl border border-rose-500/30 bg-[#141413] p-2.5 text-xs">
+                <div className="space-y-2 rounded-xl border border-rose-500/30 bg-[#000000] p-2.5 text-xs">
                   <p className="text-rose-300">{notebooksState.message}</p>
                   <button
                     type="button"
                     onClick={onReloadNotebooks}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#282723] px-2.5 py-1 text-[11px] text-[#ecebe6]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181b] px-2.5 py-1 text-[11px] text-[#ecebe6]"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     Retry
                   </button>
                 </div>
               ) : notebooks.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#2f2e29] p-3 text-center text-[11px] text-[#9c998f]">
+                <div className="rounded-xl border border-dashed border-[#1f1f23] p-3 text-center text-[11px] text-[#9c998f]">
                   No notebooks yet. Click <span className="text-[#ecebe6]">New notebook</span> to start.
                 </div>
               ) : (
@@ -392,8 +383,8 @@ export function AppSidebar({
                         key={nb.id}
                         className={`group flex items-center rounded-lg transition-colors ${
                           active
-                            ? "bg-[#282723] text-[#ecebe6]"
-                            : "text-[#9c998f] hover:bg-[#282723]/60 hover:text-[#ecebe6]"
+                            ? "bg-[#18181b] text-[#ecebe6]"
+                            : "text-[#9c998f] hover:bg-[#18181b]/60 hover:text-[#ecebe6]"
                         }`}
                       >
                         <button
@@ -408,7 +399,7 @@ export function AppSidebar({
                         >
                           <BookMarked
                             className={`h-3.5 w-3.5 shrink-0 ${
-                              active ? "text-[#d97757]" : "text-[#706d64]"
+                              active ? "text-[#e4e4e7]" : "text-[#706d64]"
                             }`}
                             aria-hidden="true"
                           />
@@ -444,7 +435,7 @@ export function AppSidebar({
                             type="button"
                             aria-label={`Delete ${nb.title}`}
                             onClick={() => setConfirmDeleteId(nb.id)}
-                            className="mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#706d64] opacity-0 transition-opacity hover:bg-[#32302b] hover:text-rose-300 group-hover:opacity-100 focus-visible:opacity-100"
+                            className="mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#706d64] opacity-0 transition-opacity hover:bg-[#222226] hover:text-rose-300 group-hover:opacity-100 focus-visible:opacity-100"
                           >
                             <Trash2 className="h-3 w-3" aria-hidden="true" />
                           </button>
@@ -462,14 +453,14 @@ export function AppSidebar({
       {/* Bottom Account / Workspace Bar + Popover Menu */}
       <div
         ref={menuContainerRef}
-        className="relative shrink-0 border-t border-[#2f2e29] p-2.5"
+        className="relative shrink-0 border-t border-[#1f1f23] p-2.5"
       >
         {menuOpen ? (
           <div
             role="menu"
             aria-label="Account and workspace menu"
             onKeyDown={handleMenuKeyDown}
-            className="absolute bottom-full left-2.5 z-40 mb-2 w-60 rounded-xl border border-[#3c3a34] bg-[#262521] p-1.5 text-xs text-[#ecebe6] shadow-2xl"
+            className="absolute bottom-full left-2.5 z-40 mb-2 w-60 rounded-xl border border-[#2a2a2d] bg-[#0c0c0c] p-1.5 text-xs text-[#ecebe6] shadow-2xl"
           >
             <div className="px-2.5 py-2">
               <p className="truncate font-medium text-[#ecebe6]">
@@ -483,7 +474,7 @@ export function AppSidebar({
                     : "API offline"}
               </p>
             </div>
-            <hr className="my-1 border-[#383630]" />
+            <hr className="my-1 border-[#27272a]" />
             <button
               type="button"
               role="menuitem"
@@ -491,7 +482,7 @@ export function AppSidebar({
                 setMenuOpen(false);
                 onOpenSettings("general");
               }}
-              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#32302b]"
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#222226]"
             >
               <span className="flex items-center gap-2.5">
                 <Settings className="h-3.5 w-3.5 text-[#9c998f]" aria-hidden="true" />
@@ -506,7 +497,7 @@ export function AppSidebar({
                 setMenuOpen(false);
                 onOpenSettings("models");
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[#32302b]"
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[#222226]"
             >
               <Cpu className="h-3.5 w-3.5 text-[#9c998f]" aria-hidden="true" />
               Models &amp; Chains
@@ -518,12 +509,12 @@ export function AppSidebar({
                 setMenuOpen(false);
                 onOpenSettings("shortcuts");
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[#32302b]"
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[#222226]"
             >
               <Keyboard className="h-3.5 w-3.5 text-[#9c998f]" aria-hidden="true" />
               Keyboard shortcuts
             </button>
-            <hr className="my-1 border-[#383630]" />
+            <hr className="my-1 border-[#27272a]" />
             <button
               type="button"
               role="menuitem"
@@ -531,16 +522,16 @@ export function AppSidebar({
                 setMenuOpen(false);
                 onToggleDemoMode?.();
               }}
-              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#32302b]"
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#222226]"
             >
               <span className="flex items-center gap-2.5">
-                <PlayCircle className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                <PlayCircle className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
                 {demoMode ? "Exit demo mode" : "Demo mode (?demo=1)"}
               </span>
               <span
                 className={
                   demoMode
-                    ? "rounded bg-[#d97757]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#d97757]"
+                    ? "rounded bg-[#27272a] px-1.5 py-0.5 font-mono text-[10px] text-[#e4e4e7]"
                     : "font-mono text-[10px] text-[#9c998f]"
                 }
               >
@@ -554,9 +545,9 @@ export function AppSidebar({
                 onRefreshHealth();
                 setMenuOpen(false);
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[#32302b]"
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[#222226]"
             >
-              <Activity className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+              <Activity className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
               Refresh API health
             </button>
           </div>
@@ -569,11 +560,11 @@ export function AppSidebar({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-[#282723] ${
+            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 transition-colors hover:bg-[#18181b] ${
               collapsed ? "justify-center" : ""
             }`}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#d97757] text-xs font-bold text-[#141413]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#ffffff] text-xs font-bold text-[#000000]">
               {initial}
             </span>
             {!collapsed ? (
@@ -601,7 +592,7 @@ export function AppSidebar({
               type="button"
               onClick={() => onOpenSettings("general")}
               aria-label="Open workspace settings"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9c998f] transition-colors hover:bg-[#282723] hover:text-[#ecebe6]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9c998f] transition-colors hover:bg-[#18181b] hover:text-[#ecebe6]"
             >
               <Settings className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

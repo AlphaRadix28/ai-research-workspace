@@ -1,16 +1,28 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   api:
     build:
       context: .
       dockerfile: backend/Dockerfile
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       ENV: production
+      HF_HOME: /root/.cache/huggingface
+      FASTEMBED_CACHE_PATH: /root/.cache/fastembed
     expose:
       - "8000"
+    volumes:
+      - model_cache:/root/.cache
     mem_limit: 2g
     restart: unless-stopped
+    logging: *default-logging
     healthcheck:
       test:
         [
@@ -32,11 +44,17 @@ services:
       dockerfile: backend/Dockerfile
     command: ["python", "-m", "app.worker"]
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       ENV: production
+      HF_HOME: /root/.cache/huggingface
+      FASTEMBED_CACHE_PATH: /root/.cache/fastembed
+    volumes:
+      - model_cache:/root/.cache
     mem_limit: 4g
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       api:
         condition: service_started
@@ -50,7 +68,8 @@ services:
       args:
         VITE_API_BASE_URL: /api
     env_file:
-      - .env
+      - path: .env
+        required: false
     ports:
       - "80:80"
       - "443:443"
@@ -61,6 +80,13 @@ services:
       - caddy_config:/config
     mem_limit: 512m
     restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 80"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       api:
         condition: service_healthy
@@ -70,6 +96,7 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  model_cache:
 
 networks:
   app_net:

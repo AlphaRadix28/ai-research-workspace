@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   AudioLines,
   BookOpen,
   ExternalLink,
@@ -14,12 +13,19 @@ import {
   PlayCircle,
   Plus,
   RotateCw,
-  Search,
-  Sparkles,
+  SlidersHorizontal,
   StickyNote,
   Trash2,
 } from "lucide-react";
-import type { SourceItem } from "@/lib/types";
+import type { SourceItem, ToggleSource } from "@/lib/types";
+
+const LIVE_TOGGLE_OPTIONS: Array<{ id: ToggleSource; label: string }> = [
+  { id: "web", label: "Web" },
+  { id: "hn", label: "HN" },
+  { id: "se", label: "StackEx" },
+  { id: "arxiv", label: "arXiv" },
+  { id: "reddit", label: "Reddit" },
+];
 
 interface SourcesPaneProps {
   notebookSelected: boolean;
@@ -29,6 +35,8 @@ interface SourcesPaneProps {
   selectedSourceIds: string[];
   onToggleSource: (sourceId: string) => void;
   onToggleAll: (checked: boolean) => void;
+  liveToggles: ToggleSource[];
+  onToggleLiveSource: (id: ToggleSource) => void;
   onOpenAddSources: () => void;
   onOpenCreateNote: () => void;
   onDeleteSource: (sourceId: string) => Promise<void>;
@@ -76,6 +84,8 @@ export function SourcesPane({
   selectedSourceIds,
   onToggleSource,
   onToggleAll,
+  liveToggles,
+  onToggleLiveSource,
   onOpenAddSources,
   onOpenCreateNote,
   onDeleteSource,
@@ -108,10 +118,10 @@ export function SourcesPane({
   return (
     <section
       aria-labelledby="sources-heading"
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#2f2e29] bg-[#1f1e1b]"
+      className="flex h-full flex-col overflow-hidden bg-[#000000]"
     >
       {/* Header */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#2f2e29] px-4">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#121214] px-4">
         <h2
           id="sources-heading"
           className="text-sm font-semibold tracking-tight text-[#ecebe6]"
@@ -123,7 +133,7 @@ export function SourcesPane({
             type="button"
             onClick={onCollapse}
             aria-label="Collapse Sources panel"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9c998f] transition-colors hover:bg-[#282723] hover:text-[#ecebe6]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9c998f] transition-colors hover:bg-[#161619] hover:text-[#ecebe6]"
           >
             <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -137,58 +147,53 @@ export function SourcesPane({
             type="button"
             disabled={!notebookSelected}
             onClick={onOpenAddSources}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#383630] bg-[#282723] px-3 py-2 text-xs font-medium text-[#ecebe6] transition-colors hover:border-[#d97757]/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#27272a] bg-[#161619] px-3 py-2 text-xs font-medium text-[#ecebe6] transition-colors hover:border-[#52525b] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Plus className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
             Add sources
           </button>
           <button
             type="button"
             disabled={!notebookSelected}
             onClick={onOpenCreateNote}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#383630] bg-[#282723] px-3 py-2 text-xs font-medium text-[#ecebe6] transition-colors hover:border-[#d97757]/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#27272a] bg-[#161619] px-3 py-2 text-xs font-medium text-[#ecebe6] transition-colors hover:border-[#52525b] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FilePlus2 className="h-3.5 w-3.5 text-[#9c998f]" aria-hidden="true" />
             Create note
           </button>
         </div>
 
-        {/* Web discovery search box preview (Phase 7) */}
-        <div className="rounded-xl border border-[#383630] bg-[#141413] p-2.5">
-          <div className="flex items-center gap-2 text-xs text-[#9c998f]">
-            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <input
-              type="text"
-              disabled
-              aria-label="Search the web for new sources"
-              placeholder="Search the web for new sources (P7)"
-              className="w-full bg-transparent text-xs text-[#ecebe6] placeholder:text-[#7c796f] focus:outline-none disabled:cursor-not-allowed"
-            />
+        {/* Live discovery source toggles */}
+        <div className="rounded-xl border border-[#222226] bg-[#0d0d10] p-2.5">
+          <div className="mb-2 flex items-center gap-1.5 text-[11px] text-[#9c998f]">
+            <SlidersHorizontal className="h-3 w-3 text-[#e4e4e7]" aria-hidden="true" />
+            <span>Live web discovery</span>
           </div>
-          <div className="mt-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#383630] bg-[#282723] px-2 py-0.5 text-[11px] text-[#ecebe6]">
-                <Globe className="h-3 w-3 text-[#66a3d2]" aria-hidden="true" />
-                Web
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#383630] bg-[#282723] px-2 py-0.5 text-[11px] text-[#9c998f]">
-                <Sparkles className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
-                Research
-              </span>
-            </div>
-            <button
-              type="button"
-              disabled
-              aria-label="Run source discovery"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#282723] text-[#9c998f] opacity-60"
-            >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+          <div className="flex flex-wrap gap-1.5">
+            {LIVE_TOGGLE_OPTIONS.map((item) => {
+              const active = liveToggles.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={!notebookSelected}
+                  onClick={() => onToggleLiveSource(item.id)}
+                  className={
+                    active
+                      ? "rounded-full border border-[#52525b] bg-[#18181b] px-2.5 py-0.5 text-[11px] font-medium text-[#e4e4e7]"
+                      : "rounded-full border border-[#27272a] bg-[#000000] px-2.5 py-0.5 text-[11px] text-[#9c998f] hover:text-[#ecebe6] disabled:opacity-45"
+                  }
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Select all header */}
-        <label className="flex cursor-pointer items-center justify-between border-b border-[#2f2e29] px-1 py-1.5 text-xs text-[#9c998f]">
+        <label className="flex cursor-pointer items-center justify-between border-b border-[#222226] px-1 py-1.5 text-xs text-[#9c998f]">
           <span>Select all sources ({sources.length})</span>
           <input
             ref={selectAllRef}
@@ -197,12 +202,12 @@ export function SourcesPane({
             checked={allSelected}
             onChange={(e) => onToggleAll(e.target.checked)}
             aria-label="Select all sources"
-            className="h-3.5 w-3.5 rounded border-[#383630] bg-[#141413]"
+            className="h-3.5 w-3.5 rounded border-[#27272a] bg-[#000000]"
           />
         </label>
 
         {error ? (
-          <div className="rounded-xl border border-rose-500/30 bg-[#141413] p-3 text-xs text-rose-300">
+          <div className="rounded-xl border border-rose-500/30 bg-[#000000] p-3 text-xs text-rose-300">
             {error}
           </div>
         ) : null}
@@ -213,14 +218,14 @@ export function SourcesPane({
             Loading sources…
           </div>
         ) : !notebookSelected ? (
-          <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#2f2e29] bg-[#141413]/50 p-5 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#222226] bg-[#000000]/50 p-5 text-center">
             <p className="text-xs font-medium text-[#ecebe6]">Select or create a notebook</p>
             <p className="mt-1.5 text-[11px] text-[#9c998f]">
               Choose a notebook from the left sidebar to manage its sources.
             </p>
           </div>
         ) : sources.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#2f2e29] bg-[#141413]/50 p-5 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#222226] bg-[#000000]/50 p-5 text-center">
             <p className="text-xs font-medium text-[#ecebe6]">Saved sources appear here</p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-[#9c998f]">
               Click <span className="text-[#ecebe6]">Add sources</span> to upload up to
@@ -242,11 +247,11 @@ export function SourcesPane({
               return (
                 <li
                   key={src.id}
-                  className="rounded-xl border border-[#2f2e29] bg-[#141413]/80 p-2.5 text-xs transition-colors hover:border-[#3c3a34]"
+                  className="rounded-xl border border-[#222226] bg-[#000000]/80 p-2.5 text-xs transition-colors hover:border-[#2a2a2d]"
                 >
                   <div className="flex items-start gap-2">
                     <Icon
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d97757]"
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e4e4e7]"
                       aria-hidden="true"
                     />
                     <div className="min-w-0 flex-1">
@@ -260,7 +265,7 @@ export function SourcesPane({
                             target="_blank"
                             rel="noreferrer"
                             aria-label={`Open ${src.title}`}
-                            className="shrink-0 text-[#9c998f] hover:text-[#d97757]"
+                            className="shrink-0 text-[#9c998f] hover:text-[#e4e4e7]"
                           >
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
@@ -268,7 +273,7 @@ export function SourcesPane({
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-                        <span className="rounded bg-[#282723] px-1.5 py-0.5 text-[#9c998f]">
+                        <span className="rounded bg-[#161619] px-1.5 py-0.5 text-[#9c998f]">
                           {src.type}
                         </span>
                         <span
@@ -322,7 +327,7 @@ export function SourcesPane({
                           disabled={busy}
                           onClick={() => void handleAction(src.id, onRetrySource)}
                           aria-label={`Retry ${src.title}`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded text-[#d97757] hover:bg-[#282723]"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded text-[#e4e4e7] hover:bg-[#161619]"
                         >
                           <RotateCw
                             className={`h-3 w-3 ${busy ? "animate-spin" : ""}`}
@@ -335,7 +340,7 @@ export function SourcesPane({
                         disabled={busy}
                         onClick={() => void handleAction(src.id, onDeleteSource)}
                         aria-label={`Delete ${src.title}`}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded text-[#706d64] hover:bg-[#282723] hover:text-rose-300"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded text-[#706d64] hover:bg-[#161619] hover:text-rose-300"
                       >
                         <Trash2 className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -344,7 +349,7 @@ export function SourcesPane({
                         checked={checked}
                         onChange={() => onToggleSource(src.id)}
                         aria-label={`Include ${src.title} in chat`}
-                        className="ml-0.5 h-3.5 w-3.5 rounded border-[#383630] bg-[#141413]"
+                        className="ml-0.5 h-3.5 w-3.5 rounded border-[#27272a] bg-[#000000]"
                       />
                     </div>
                   </div>

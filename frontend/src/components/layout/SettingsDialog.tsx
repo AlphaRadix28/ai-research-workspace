@@ -114,9 +114,9 @@ export function SettingsDialog({
       closedby="any"
       aria-labelledby="settings-dialog-title"
       onClose={handleCloseEvent}
-      className="w-full max-w-xl rounded-2xl border border-[#383630] bg-[#1f1e1b] p-0 text-[#ecebe6] shadow-2xl"
+      className="w-full max-w-xl rounded-2xl border border-[#27272a] bg-[#0e0e11] p-0 text-[#ecebe6] shadow-2xl"
     >
-      <div className="flex items-center justify-between border-b border-[#2f2e29] px-5 py-4">
+      <div className="flex items-center justify-between border-b border-[#1a1a1c] px-5 py-4">
         <div>
           <h1 id="settings-dialog-title" className="text-base font-semibold">
             Workspace Settings
@@ -129,7 +129,7 @@ export function SettingsDialog({
           type="button"
           onClick={onClose}
           aria-label="Close settings"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9c998f] transition-colors hover:bg-[#282723] hover:text-[#ecebe6]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9c998f] transition-colors hover:bg-[#1a1a1e] hover:text-[#ecebe6]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -138,7 +138,7 @@ export function SettingsDialog({
       <div
         role="tablist"
         aria-label="Settings sections"
-        className="flex border-b border-[#2f2e29] px-5 pt-2"
+        className="flex border-b border-[#1a1a1c] px-5 pt-2"
       >
         {(
           [
@@ -167,10 +167,10 @@ export function SettingsDialog({
       <form onSubmit={handleSubmit} className="p-5">
         {section === "general" ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#d97757]/35 bg-[#d97757]/10 p-3 text-xs text-[#ecebe6]">
+            <div className="rounded-xl border border-[#ffffff]/35 bg-[#121214] p-3 text-xs text-[#ecebe6]">
               <div className="flex items-start gap-2.5">
                 <ShieldAlert
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#d97757]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#e4e4e7]"
                   aria-hidden="true"
                 />
                 <p className="leading-relaxed">
@@ -195,7 +195,7 @@ export function SettingsDialog({
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Personal"
-                  className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
+                  className="w-full rounded-lg border border-[#27272a] bg-[#000000] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
                 />
               </div>
               <div>
@@ -211,7 +211,7 @@ export function SettingsDialog({
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                   placeholder="Single-user"
-                  className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
+                  className="w-full rounded-lg border border-[#27272a] bg-[#000000] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
                 />
               </div>
             </div>
@@ -221,7 +221,7 @@ export function SettingsDialog({
                 htmlFor="app-token-input"
                 className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#9c998f]"
               >
-                <KeyRound className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                <KeyRound className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
                 API Bearer Token (<code className="font-mono text-[#ecebe6]">APP_TOKEN</code>)
               </label>
               <span id="app-token-hint" className="mb-1.5 block text-[11px] text-[#838076]">
@@ -235,7 +235,7 @@ export function SettingsDialog({
                   value={appToken}
                   onChange={(e) => setAppToken(e.target.value)}
                   placeholder="Paste APP_TOKEN from .env"
-                  className="w-full rounded-lg border border-[#383630] bg-[#141413] py-2 pr-10 pl-3 font-mono text-xs text-[#ecebe6] placeholder:text-[#6f6c63]"
+                  className="w-full rounded-lg border border-[#27272a] bg-[#000000] py-2 pr-10 pl-3 font-mono text-xs text-[#ecebe6] placeholder:text-[#6f6c63]"
                 />
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export function SettingsDialog({
           </div>
         ) : section === "models" ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-[#2f2e29] bg-[#141413] p-3">
+            <div className="flex items-center justify-between rounded-xl border border-[#1a1a1c] bg-[#000000] p-3">
               <div>
                 <p className="text-xs font-medium text-[#ecebe6]">Backend API</p>
                 <p className="mt-0.5 font-mono text-[11px] text-[#9c998f]">{apiBaseUrl}</p>
@@ -270,7 +270,7 @@ export function SettingsDialog({
                 <button
                   type="button"
                   onClick={onRefreshHealth}
-                  className="rounded-lg border border-[#383630] bg-[#282723] px-2.5 py-1 text-xs hover:border-[#d97757]/60"
+                  className="rounded-lg border border-[#27272a] bg-[#1a1a1e] px-2.5 py-1 text-xs hover:border-[#52525b]"
                 >
                   Test
                 </button>
@@ -278,7 +278,7 @@ export function SettingsDialog({
             </div>
 
             {health.status === "online" && health.chains ? (
-              <div className="space-y-2.5 rounded-xl border border-[#2f2e29] bg-[#141413] p-3 font-mono text-[11px]">
+              <div className="space-y-2.5 rounded-xl border border-[#1a1a1c] bg-[#000000] p-3 font-mono text-[11px]">
                 <div>
                   <span className="text-[#9c998f]">CHAIN_RESEARCH:</span>{" "}
                   <span className="text-[#ecebe6]">
@@ -315,10 +315,10 @@ export function SettingsDialog({
             ].map(([label, keys]) => (
               <div
                 key={label}
-                className="flex items-center justify-between rounded-lg border border-[#2f2e29] bg-[#141413] px-3 py-2"
+                className="flex items-center justify-between rounded-lg border border-[#1a1a1c] bg-[#000000] px-3 py-2"
               >
                 <span className="text-[#ecebe6]">{label}</span>
-                <kbd className="rounded border border-[#383630] bg-[#282723] px-2 py-0.5 font-mono text-[11px] text-[#9c998f]">
+                <kbd className="rounded border border-[#27272a] bg-[#1a1a1e] px-2 py-0.5 font-mono text-[11px] text-[#9c998f]">
                   {keys}
                 </kbd>
               </div>
@@ -326,17 +326,17 @@ export function SettingsDialog({
           </div>
         )}
 
-        <div className="mt-5 flex justify-end gap-2 border-t border-[#2f2e29] pt-4">
+        <div className="mt-5 flex justify-end gap-2 border-t border-[#1a1a1c] pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#383630] bg-transparent px-3.5 py-1.5 text-xs font-medium text-[#9c998f] hover:bg-[#282723] hover:text-[#ecebe6]"
+            className="rounded-lg border border-[#27272a] bg-transparent px-3.5 py-1.5 text-xs font-medium text-[#9c998f] hover:bg-[#1a1a1e] hover:text-[#ecebe6]"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-[#d97757] px-3.5 py-1.5 text-xs font-semibold text-[#141413] transition-colors hover:bg-[#e3886a]"
+            className="rounded-lg bg-[#ffffff] px-3.5 py-1.5 text-xs font-semibold text-[#000000] transition-colors hover:bg-[#e4e4e7]"
           >
             Save
           </button>

@@ -21,7 +21,6 @@ import {
   Plus,
   Printer,
   Scale,
-  SlidersHorizontal,
   Square,
   Terminal,
   X,
@@ -48,14 +47,6 @@ import type { ActiveStudioTool } from "@/components/studio/StudioPane";
 import { CitationDrawer, formatLocatorLabel } from "./CitationDrawer";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 
-const LIVE_TOGGLE_OPTIONS: Array<{ id: ToggleSource; label: string }> = [
-  { id: "web", label: "Web" },
-  { id: "hn", label: "HN" },
-  { id: "se", label: "StackEx" },
-  { id: "arxiv", label: "arXiv" },
-  { id: "reddit", label: "Reddit" },
-];
-
 const SLASH_COMMANDS: Array<{
   command: string;
   tool: ActiveStudioTool;
@@ -74,6 +65,7 @@ interface ThreadPaneProps {
   token: string;
   notebookId: string | null;
   selectedSourceIds: string[];
+  toggles?: ToggleSource[];
   prefillPrompt?: { id: number; text: string } | null;
   onSourceSaved?: (source: SourceItem) => void;
   onRunStudioSlash?: (tool: ActiveStudioTool, instruction?: string) => void;
@@ -82,13 +74,13 @@ interface ThreadPaneProps {
 function ConsensusCard({ consensus }: { consensus: ConsensusPayload | null | undefined }) {
   if (!consensus) return null;
   return (
-    <div className="mt-3 rounded-xl border border-[#2f2e29] bg-[#1b1a17] p-3">
+    <div className="mt-3 rounded-xl border border-[#222226] bg-[#050505] p-3">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#ecebe6]">
-          <Scale className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+          <Scale className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
           Consensus Synthesis
         </span>
-        <span className="rounded bg-[#141413] px-1.5 py-0.5 font-mono text-[10px] text-[#9c998f]">
+        <span className="rounded bg-[#000000] px-1.5 py-0.5 font-mono text-[10px] text-[#9c998f]">
           {consensus.item_count} {consensus.item_count === 1 ? "item" : "items"}
         </span>
       </div>
@@ -129,7 +121,7 @@ function ConsensusCard({ consensus }: { consensus: ConsensusPayload | null | und
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded border border-[#2f2e29] bg-[#141413] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+              className="inline-flex items-center gap-1 rounded border border-[#222226] bg-[#000000] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
             >
               <span className="max-w-[180px] truncate">{href}</span>
               <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
@@ -161,7 +153,7 @@ function TracePanel({
     .join(" → ");
 
   return (
-    <div className="mb-2.5 rounded-xl border border-[#2f2e29] bg-[#141413]">
+    <div className="mb-2.5 rounded-xl border border-[#222226] bg-[#000000]">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
@@ -175,7 +167,7 @@ function TracePanel({
                 ? "h-3.5 w-3.5 shrink-0 text-rose-400"
                 : hasWarn
                   ? "h-3.5 w-3.5 shrink-0 text-amber-400"
-                  : "h-3.5 w-3.5 shrink-0 text-[#d97757]"
+                  : "h-3.5 w-3.5 shrink-0 text-[#e4e4e7]"
             }
             aria-hidden="true"
           />
@@ -189,7 +181,7 @@ function TracePanel({
       </button>
 
       {expanded ? (
-        <ul className="space-y-1 border-t border-[#2f2e29] px-3 py-2 font-mono text-[11px]">
+        <ul className="space-y-1 border-t border-[#222226] px-3 py-2 font-mono text-[11px]">
           {trace.map((step, idx) => (
             <li key={`${step.step}-${idx}`} className="flex items-start justify-between gap-3">
               <span className="flex items-center gap-1.5 text-[#c8c5bc]">
@@ -201,7 +193,7 @@ function TracePanel({
                         ? "text-amber-400"
                         : step.status === "error"
                           ? "text-rose-400"
-                          : "text-[#d97757]"
+                          : "text-[#e4e4e7]"
                   }
                 >
                   {step.status === "ok"
@@ -230,9 +222,9 @@ function PlanSummaryBar({ plan }: { plan?: PlanPayload | null }) {
   if (!plan) return null;
   const hasQueries = plan.queries.length > 0;
   return (
-    <div className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#2f2e29] bg-[#141413] px-2.5 py-1.5 font-mono text-[11px] text-[#9c998f]">
+    <div className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#222226] bg-[#000000] px-2.5 py-1.5 font-mono text-[11px] text-[#9c998f]">
       <span className="inline-flex items-center gap-1 text-[#ecebe6]">
-        <ListChecks className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
+        <ListChecks className="h-3 w-3 text-[#e4e4e7]" aria-hidden="true" />
         plan:
       </span>
       {!hasQueries ? (
@@ -242,13 +234,13 @@ function PlanSummaryBar({ plan }: { plan?: PlanPayload | null }) {
           {plan.queries.map((q, idx) => (
             <span
               key={`${q}-${idx}`}
-              className="rounded bg-[#282723] px-1.5 py-0.5 text-[#c8c5bc]"
+              className="rounded bg-[#18181b] px-1.5 py-0.5 text-[#c8c5bc]"
             >
               “{q}”
             </span>
           ))}
           {plan.sources.length > 0 ? (
-            <span className="text-[#d97757]">via {plan.sources.join(", ")}</span>
+            <span className="text-[#e4e4e7]">via {plan.sources.join(", ")}</span>
           ) : null}
         </>
       )}
@@ -260,12 +252,12 @@ export function ThreadPane({
   token,
   notebookId,
   selectedSourceIds,
+  toggles = [],
   prefillPrompt,
   onSourceSaved,
   onRunStudioSlash,
 }: ThreadPaneProps) {
-  const [mode, setMode] = useState<ResearchMode>("research");
-  const [toggles, setToggles] = useState<ToggleSource[]>([]);
+  const mode: ResearchMode = "research";
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -379,12 +371,6 @@ export function ThreadPane({
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, streamContent, streamTrace.length]);
-
-  const toggleLiveSource = (id: ToggleSource) => {
-    setToggles((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
 
   const handleStop = () => {
     abortRef.current?.abort();
@@ -528,10 +514,10 @@ export function ThreadPane({
   return (
     <section
       aria-labelledby="thread-heading"
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#2f2e29] bg-[#1f1e1b]"
+      className="flex h-full flex-col overflow-hidden bg-[#000000]"
     >
       {/* Header */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-[#2f2e29] px-4">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#121214] px-4">
         <div className="flex items-center gap-2">
           <h2
             id="thread-heading"
@@ -540,45 +526,16 @@ export function ThreadPane({
             Chat
           </h2>
           {streaming ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#d97757]/15 px-2 py-0.5 font-mono text-[10px] text-[#d97757]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#18181b] px-2 py-0.5 font-mono text-[10px] text-[#e4e4e7]">
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
               streaming
             </span>
           ) : null}
         </div>
 
-        <div
-          role="group"
-          aria-label="Answer mode"
-          className="flex items-center gap-1 rounded-lg border border-[#383630] bg-[#141413] p-0.5 text-[11px]"
-        >
-          <button
-            type="button"
-            aria-pressed={mode === "research"}
-            onClick={() => setMode("research")}
-            disabled={streaming}
-            className={
-              mode === "research"
-                ? "rounded-md bg-[#282723] px-2.5 py-1 font-medium text-[#ecebe6]"
-                : "rounded-md px-2.5 py-1 text-[#9c998f] hover:text-[#ecebe6]"
-            }
-          >
-            Research
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "optimised"}
-            onClick={() => setMode("optimised")}
-            disabled={streaming}
-            className={
-              mode === "optimised"
-                ? "rounded-md bg-[#282723] px-2.5 py-1 font-medium text-[#ecebe6]"
-                : "rounded-md px-2.5 py-1 text-[#9c998f] hover:text-[#ecebe6]"
-            }
-          >
-            Optimised
-          </button>
-        </div>
+        <span className="rounded-lg border border-[#27272a] bg-[#000000] px-2.5 py-1 text-[11px] font-medium text-[#ecebe6]">
+          Research
+        </span>
       </div>
 
       {/* Scrollable reading canvas */}
@@ -592,7 +549,7 @@ export function ThreadPane({
           </div>
         ) : loadingHistory && messages.length === 0 ? (
           <div className="flex h-full items-center justify-center gap-2 text-xs text-[#9c998f]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#d97757]" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin text-[#e4e4e7]" aria-hidden="true" />
             Loading conversation…
           </div>
         ) : historyError ? (
@@ -601,15 +558,15 @@ export function ThreadPane({
           </div>
         ) : messages.length === 0 && !streaming && !streamQuestion ? (
           <div className="mx-auto flex h-full max-w-xl flex-col justify-center space-y-4">
-            <div className="rounded-xl border border-[#2f2e29] bg-[#141413] p-4">
+            <div className="rounded-xl border border-[#222226] bg-[#000000] p-4">
               <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-[#9c998f]">
                 <span className="flex items-center gap-1.5 text-[#ecebe6]">
-                  <Terminal className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                  <Terminal className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
                   hybrid retrieval + cited streaming
                 </span>
                 <span className="flex items-center gap-1">
                   <Cpu className="h-3 w-3" aria-hidden="true" />
-                  {mode === "research" ? "RRF + Rerank" : "RRF Fast"}
+                  RRF + Rerank
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-[#9c998f]">
@@ -627,14 +584,14 @@ export function ThreadPane({
             {messages.map((msg) =>
               msg.role === "user" ? (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl border border-[#383630] bg-[#282723] px-4 py-2.5 text-sm text-[#ecebe6] whitespace-pre-wrap break-words">
+                  <div className="max-w-[85%] rounded-2xl border border-[#27272a] bg-[#18181b] px-4 py-2.5 text-sm text-[#ecebe6] whitespace-pre-wrap break-words">
                     {msg.content}
                   </div>
                 </div>
               ) : (
                 <article
                   key={msg.id}
-                  className="rounded-2xl border border-[#2f2e29] bg-[#141413]/75 p-4"
+                  className="rounded-2xl border border-[#222226] bg-[#000000]/75 p-4"
                 >
                   <TracePanel trace={msg.trace} />
                   <PlanSummaryBar plan={msg.plan} />
@@ -647,23 +604,23 @@ export function ThreadPane({
 
                   <ConsensusCard consensus={msg.consensus} />
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#2f2e29] pt-2.5">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#222226] pt-2.5">
                     <div className="flex flex-wrap gap-1.5">
                       {msg.citations.map((cit) => (
                         <button
                           key={cit.sid}
                           type="button"
                           onClick={() => setActiveCitation(cit)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#383630] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[11px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#27272a] bg-[#121215] px-2 py-0.5 font-mono text-[11px] text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6]"
                         >
-                          <span className="text-[#d97757]">{cit.sid}</span>
+                          <span className="text-[#e4e4e7]">{cit.sid}</span>
                           <span>· {formatLocatorLabel(cit.locator)}</span>
                         </button>
                       ))}
                     </div>
 
                     {msg.model ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#9c998f]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#121215] px-2 py-0.5 font-mono text-[10px] text-[#9c998f]">
                         <Cpu className="h-3 w-3" aria-hidden="true" />
                         {msg.model}
                       </span>
@@ -672,20 +629,20 @@ export function ThreadPane({
 
                   <div
                     data-no-print="true"
-                    className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#2f2e29]/60 pt-2"
+                    className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#222226]/60 pt-2"
                   >
                     <button
                       type="button"
                       disabled={savingNoteId === msg.id || savedNoteIds[msg.id]}
                       onClick={() => void handleSaveAsNote(msg)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6] disabled:opacity-65"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#222226] bg-[#121215] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6] disabled:opacity-65"
                     >
                       {savedNoteIds[msg.id] ? (
                         <Check className="h-3 w-3 text-[#58b88a]" aria-hidden="true" />
                       ) : savingNoteId === msg.id ? (
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                       ) : (
-                        <BookmarkPlus className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
+                        <BookmarkPlus className="h-3 w-3 text-[#e4e4e7]" aria-hidden="true" />
                       )}
                       {savedNoteIds[msg.id] ? "Saved as note" : "Save answer as note"}
                     </button>
@@ -694,7 +651,7 @@ export function ThreadPane({
                       onClick={() =>
                         exportMarkdown(`answer-${msg.id.slice(0, 8)}.md`, msg.content)
                       }
-                      className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#222226] bg-[#121215] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6]"
                     >
                       <FileCode2 className="h-3 w-3" aria-hidden="true" />
                       .md
@@ -708,7 +665,7 @@ export function ThreadPane({
                             msg.citations,
                           )
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#222226] bg-[#121215] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6]"
                       >
                         <BookCopy className="h-3 w-3" aria-hidden="true" />
                         BibTeX
@@ -717,7 +674,7 @@ export function ThreadPane({
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#222226] bg-[#121215] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6]"
                     >
                       <Printer className="h-3 w-3" aria-hidden="true" />
                       PDF
@@ -730,12 +687,12 @@ export function ThreadPane({
             {streaming || streamQuestion ? (
               <div className="space-y-4">
                 <div className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl border border-[#383630] bg-[#282723] px-4 py-2.5 text-sm text-[#ecebe6] whitespace-pre-wrap break-words">
+                  <div className="max-w-[85%] rounded-2xl border border-[#27272a] bg-[#18181b] px-4 py-2.5 text-sm text-[#ecebe6] whitespace-pre-wrap break-words">
                     {streamQuestion}
                   </div>
                 </div>
 
-                <article className="rounded-2xl border border-[#383630] bg-[#141413]/90 p-4">
+                <article className="rounded-2xl border border-[#27272a] bg-[#000000]/90 p-4">
                   <TracePanel trace={streamTrace} defaultExpanded={true} />
                   <PlanSummaryBar plan={streamPlan} />
 
@@ -747,7 +704,7 @@ export function ThreadPane({
                     />
                   ) : streaming ? (
                     <p className="flex items-center gap-2 font-mono text-xs text-[#9c998f]">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d97757]" aria-hidden="true" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#e4e4e7]" aria-hidden="true" />
                       Retrieving sources and generating answer…
                     </p>
                   ) : null}
@@ -772,22 +729,22 @@ export function ThreadPane({
                   ) : null}
 
                   {streamCitations.length > 0 || streamModel ? (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#2f2e29] pt-2.5">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#222226] pt-2.5">
                       <div className="flex flex-wrap gap-1.5">
                         {streamCitations.map((cit) => (
                           <button
                             key={cit.sid}
                             type="button"
                             onClick={() => setActiveCitation(cit)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#383630] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[11px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#27272a] bg-[#121215] px-2 py-0.5 font-mono text-[11px] text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6]"
                           >
-                            <span className="text-[#d97757]">{cit.sid}</span>
+                            <span className="text-[#e4e4e7]">{cit.sid}</span>
                             <span>· {formatLocatorLabel(cit.locator)}</span>
                           </button>
                         ))}
                       </div>
                       {streamModel ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#9c998f]">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#121215] px-2 py-0.5 font-mono text-[10px] text-[#9c998f]">
                           <Cpu className="h-3 w-3" aria-hidden="true" />
                           {streamModel}
                         </span>
@@ -805,10 +762,10 @@ export function ThreadPane({
       {/* Bottom floating composer */}
       <div className="shrink-0 px-4 pb-4 pt-1">
         {draftPlan && mode === "research" ? (
-          <div className="mx-auto mb-2 max-w-3xl rounded-2xl border border-[#d97757]/50 bg-[#1b1a17] p-3 shadow-lg">
+          <div className="mx-auto mb-2 max-w-3xl rounded-2xl border border-[#3f3f46] bg-[#050505] p-3 shadow-lg">
             <div className="mb-2 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#ecebe6]">
-                <ListChecks className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                <ListChecks className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
                 Editable Query Plan
               </span>
               <button
@@ -841,7 +798,7 @@ export function ThreadPane({
                           plan: { ...draftPlan.plan, queries: nextQueries },
                         });
                       }}
-                      className="min-w-0 flex-1 rounded-lg border border-[#383630] bg-[#141413] px-2.5 py-1 font-mono text-xs text-[#ecebe6] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-lg border border-[#27272a] bg-[#000000] px-2.5 py-1 font-mono text-xs text-[#ecebe6] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -853,7 +810,7 @@ export function ThreadPane({
                           plan: { ...draftPlan.plan, queries: nextQueries },
                         });
                       }}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#2f2e29] text-[#9c998f] hover:text-[#ecebe6]"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#222226] text-[#9c998f] hover:text-[#ecebe6]"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -876,7 +833,7 @@ export function ThreadPane({
                         },
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-md border border-[#383630] bg-[#141413] px-2 py-0.5 font-mono text-[11px] text-[#9c998f] hover:text-[#ecebe6]"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#27272a] bg-[#000000] px-2 py-0.5 font-mono text-[11px] text-[#9c998f] hover:text-[#ecebe6]"
                   >
                     <Plus className="h-3 w-3" aria-hidden="true" />
                     Add query
@@ -901,8 +858,8 @@ export function ThreadPane({
                       }}
                       className={
                         included
-                          ? "rounded-full border border-[#d97757]/60 bg-[#d97757]/15 px-2 py-0.5 font-mono text-[10px] text-[#d97757]"
-                          : "rounded-full border border-[#2f2e29] px-2 py-0.5 font-mono text-[10px] text-[#9c998f]"
+                          ? "rounded-full border border-[#52525b] bg-[#18181b] px-2 py-0.5 font-mono text-[10px] text-[#e4e4e7]"
+                          : "rounded-full border border-[#222226] px-2 py-0.5 font-mono text-[10px] text-[#9c998f]"
                       }
                     >
                       {src}
@@ -914,7 +871,7 @@ export function ThreadPane({
               <button
                 type="button"
                 onClick={() => void handleSend(draftPlan)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#d97757] px-3 py-1 text-xs font-medium text-[#141413] hover:bg-[#e3886a]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffffff] px-3 py-1 text-xs font-medium text-[#000000] hover:bg-[#e4e4e7]"
               >
                 Run Plan
                 <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -923,9 +880,9 @@ export function ThreadPane({
           </div>
         ) : null}
 
-        <div className="mx-auto max-w-3xl rounded-2xl border border-[#383630] bg-[#141413] p-3 shadow-lg">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-[#27272a] bg-[#111114] p-3 shadow-lg">
           {question.trim().startsWith("/") && onRunStudioSlash ? (
-            <div className="mb-2 flex flex-wrap gap-1.5 border-b border-[#2f2e29] pb-2">
+            <div className="mb-2 flex flex-wrap gap-1.5 border-b border-[#222226] pb-2">
               {SLASH_COMMANDS.filter((item) =>
                 item.command.startsWith(question.trim().split(/\s+/)[0].toLowerCase()),
               ).map((item) => (
@@ -936,7 +893,7 @@ export function ThreadPane({
                     setQuestion("");
                     onRunStudioSlash(item.tool);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#d97757]/50 bg-[#d97757]/10 px-2 py-0.5 font-mono text-[10px] text-[#d97757] hover:bg-[#d97757]/20"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#3f3f46] bg-[#121214] px-2 py-0.5 font-mono text-[10px] text-[#e4e4e7] hover:bg-[#27272a]"
                 >
                   <span>{item.command}</span>
                   <span className="text-[#c8c5bc]">· {item.description}</span>
@@ -944,33 +901,6 @@ export function ThreadPane({
               ))}
             </div>
           ) : null}
-          <div className="mb-2 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#9c998f]">
-              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              Live:
-            </span>
-            {LIVE_TOGGLE_OPTIONS.map((item) => {
-              const active = toggles.includes(item.id);
-              const disabled = mode === "optimised" || streaming;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={disabled}
-                  onClick={() => toggleLiveSource(item.id)}
-                  className={
-                    active && mode === "research"
-                      ? "rounded-full border border-[#d97757]/70 bg-[#d97757]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#d97757]"
-                      : "rounded-full border border-[#2f2e29] bg-[#1f1e1b] px-2.5 py-0.5 text-[11px] text-[#9c998f] hover:text-[#ecebe6] disabled:opacity-45"
-                  }
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
           <div className="flex items-end gap-2">
             <textarea
               ref={composerRef}
@@ -989,21 +919,18 @@ export function ThreadPane({
               }
               className="max-h-36 min-h-8 min-w-0 flex-1 resize-none bg-transparent py-1 text-sm text-[#ecebe6] placeholder:text-[#7c796f] focus:outline-none disabled:cursor-not-allowed"
             />
-            <span className="shrink-0 pb-1.5 font-mono text-[11px] text-[#9c998f]">
-              {selectedSourceIds.length} {selectedSourceIds.length === 1 ? "source" : "sources"}
-            </span>
             {mode === "research" && !streaming ? (
               <button
                 type="button"
                 disabled={!canSend || planning}
                 onClick={() => void handleGeneratePlan()}
                 aria-label="Preview and edit search plan"
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#383630] bg-[#1f1e1b] px-2.5 text-xs text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#27272a] bg-[#121215] px-2.5 text-xs text-[#c8c5bc] transition-colors hover:border-[#52525b] hover:text-[#ecebe6] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {planning ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d97757]" aria-hidden="true" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#e4e4e7]" aria-hidden="true" />
                 ) : (
-                  <ListChecks className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                  <ListChecks className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
                 )}
                 Plan
               </button>
@@ -1013,7 +940,7 @@ export function ThreadPane({
                 type="button"
                 onClick={handleStop}
                 aria-label="Stop response"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#383630] bg-[#282723] text-[#ecebe6] hover:border-[#d97757]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#27272a] bg-[#18181b] text-[#ecebe6] hover:border-[#71717a]"
               >
                 <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               </button>
@@ -1023,7 +950,7 @@ export function ThreadPane({
                 disabled={!canSend}
                 onClick={() => void handleSend()}
                 aria-label="Send prompt"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#d97757] text-[#141413] transition-opacity hover:bg-[#e3886a] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ffffff] text-[#000000] transition-opacity hover:bg-[#e4e4e7] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>

@@ -83,3 +83,61 @@ def test_offline_demo_bundle_structure() -> None:
     )
     parsed = json.loads(res.stdout)
     assert parsed["CORSRules"][0]["ExposeHeaders"] == ["ETag"]
+
+
+def test_preflight_prod_checks_files_and_env(tmp_path: Path) -> None:
+    files_res = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts" / "preflight_prod.py"), "--files-only"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert files_res.returncode == 0, files_res.stderr
+
+    bad_env = tmp_path / ".env.bad"
+    bad_env.write_text("DOMAIN=https://bad.example.com/\n", encoding="utf-8")
+    fail_res = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "preflight_prod.py"),
+            "--env-file",
+            str(bad_env),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert fail_res.returncode == 1
+    assert "MONGODB_URI" in fail_res.stderr
+
+    good_env = tmp_path / ".env.good"
+    good_env.write_text(
+        "\n".join(
+            [
+                "DOMAIN=research.example.com",
+                "FRONTEND_URL=https://research.example.com",
+                "VITE_API_BASE_URL=/api",
+                "APP_TOKEN=super-secret-random-token-at-least-32-chars",
+                "MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/db",
+                "R2_ENDPOINT=https://acct.r2.cloudflarestorage.com",
+                "R2_BUCKET=research-uploads",
+                "R2_ACCESS_KEY_ID=key",
+                "R2_SECRET_ACCESS_KEY=secret",
+                "GEMINI_API_KEY=AIzaSyTestKey",
+                "TAVILY_API_KEY=tvly-test",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    ok_res = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "preflight_prod.py"),
+            "--env-file",
+            str(good_env),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert ok_res.returncode == 0, ok_res.stderr

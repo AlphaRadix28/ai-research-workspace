@@ -127,10 +127,10 @@ export function CommandPaletteDialog({
       aria-labelledby="command-palette-heading"
       {...({ closedby: "any" } as Record<string, string>)}
       onKeyDown={handleKeyDown}
-      className="m-auto w-[min(92vw,34rem)] overflow-hidden rounded-2xl border border-[#383630] bg-[#1f1e1b] p-0 text-[#ecebe6] shadow-2xl"
+      className="m-auto w-[min(92vw,34rem)] overflow-hidden rounded-2xl border border-[#27272a] bg-[#0e0e11] p-0 text-[#ecebe6] shadow-2xl"
     >
-      <div className="flex items-center gap-2.5 border-b border-[#2f2e29] px-4 py-3">
-        <Search className="h-4 w-4 shrink-0 text-[#d97757]" aria-hidden="true" />
+      <div className="flex items-center gap-2.5 border-b border-[#1a1a1c] px-4 py-3">
+        <Search className="h-4 w-4 shrink-0 text-[#e4e4e7]" aria-hidden="true" />
         <h1 id="command-palette-heading" className="sr-only">
           Command Palette
         </h1>
@@ -151,7 +151,7 @@ export function CommandPaletteDialog({
           type="button"
           onClick={onClose}
           aria-label="Close command palette"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9c998f] hover:bg-[#282723] hover:text-[#ecebe6]"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9c998f] hover:bg-[#18181b] hover:text-[#ecebe6]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -174,14 +174,14 @@ export function CommandPaletteDialog({
                     onClick={() => executeIndex(idx)}
                     className={
                       selected
-                        ? "flex w-full items-center justify-between gap-3 rounded-xl bg-[#282723] px-3 py-2 text-left text-xs text-[#ecebe6]"
-                        : "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs text-[#c8c5bc] hover:bg-[#282723]/60"
+                        ? "flex w-full items-center justify-between gap-3 rounded-xl bg-[#18181b] px-3 py-2 text-left text-xs text-[#ecebe6]"
+                        : "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs text-[#c8c5bc] hover:bg-[#18181b]/60"
                     }
                   >
                     <div className="min-w-0 flex items-center gap-2">
-                      <Command className="h-3.5 w-3.5 shrink-0 text-[#d97757]" aria-hidden="true" />
+                      <Command className="h-3.5 w-3.5 shrink-0 text-[#e4e4e7]" aria-hidden="true" />
                       <span className="truncate font-medium">{item.label}</span>
-                      <span className="rounded bg-[#141413] px-1.5 py-0.5 font-mono text-[10px] text-[#9c998f]">
+                      <span className="rounded bg-[#000000] px-1.5 py-0.5 font-mono text-[10px] text-[#9c998f]">
                         {item.group}
                       </span>
                     </div>
@@ -192,7 +192,7 @@ export function CommandPaletteDialog({
                         </span>
                       ) : null}
                       {selected ? (
-                        <CornerDownLeft className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
+                        <CornerDownLeft className="h-3 w-3 text-[#e4e4e7]" aria-hidden="true" />
                       ) : null}
                     </div>
                   </button>
@@ -203,7 +203,7 @@ export function CommandPaletteDialog({
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-[#2f2e29] bg-[#141413] px-4 py-2 font-mono text-[10px] text-[#9c998f]">
+      <div className="flex items-center justify-between border-t border-[#1a1a1c] bg-[#000000] px-4 py-2 font-mono text-[10px] text-[#9c998f]">
         <span>↑↓ Navigate · Enter Run</span>
         <span>Esc Dismiss</span>
       </div>

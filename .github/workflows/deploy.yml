@@ -53,7 +53,7 @@ jobs:
           fi
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Pull and rebuild production stack
+      - name: Pull, verify, and rebuild production stack
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
@@ -67,4 +67,12 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=accept-new \
             "${VPS_USER}@${VPS_HOST}" \
-            "set -euo pipefail; cd ${APP_DIR_Q}; git pull --ff-only origin main; docker compose -f docker-compose.prod.yml up -d --build --remove-orphans; docker compose -f docker-compose.prod.yml ps"
+            "set -euo pipefail
+            cd ${APP_DIR_Q}
+            git pull --ff-only origin main
+            test -f .env || { echo 'ERROR: .env missing on VPS.' >&2; exit 1; }
+            python3 scripts/preflight_prod.py
+            docker compose -f docker-compose.prod.yml config -q
+            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+            docker compose -f docker-compose.prod.yml ps
+            docker image prune -f --filter 'until=168h' || true"

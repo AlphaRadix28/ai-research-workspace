@@ -52,17 +52,17 @@ function MindMapNodeCard({ data }: NodeProps<Node<CustomMindNodeData>>) {
     <div
       className={
         data.selected
-          ? "flex h-[56px] w-[210px] items-center justify-between gap-2 rounded-xl border-2 border-[#d97757] bg-[#282723] px-3 shadow-lg"
+          ? "flex h-[56px] w-[210px] items-center justify-between gap-2 rounded-xl border-2 border-[#ffffff] bg-[#101012] px-3 shadow-lg"
           : isRoot
-            ? "flex h-[56px] w-[210px] items-center justify-between gap-2 rounded-xl border border-[#d97757]/60 bg-[#262521] px-3 shadow"
-            : "flex h-[56px] w-[210px] items-center justify-between gap-2 rounded-xl border border-[#383630] bg-[#1f1e1b] px-3 shadow-sm hover:border-[#4b4840]"
+            ? "flex h-[56px] w-[210px] items-center justify-between gap-2 rounded-xl border border-[#52525b] bg-[#0c0c0c] px-3 shadow"
+            : "flex h-[56px] w-[210px] items-center justify-between gap-2 rounded-xl border border-[#242426] bg-[#080808] px-3 shadow-sm hover:border-[#343438]"
       }
     >
       {!isRoot ? (
         <Handle
           type="target"
           position={Position.Left}
-          className="!h-2 !w-2 !border-[#383630] !bg-[#d97757]"
+          className="!h-2 !w-2 !border-[#242426] !bg-[#ffffff]"
         />
       ) : null}
 
@@ -83,11 +83,11 @@ function MindMapNodeCard({ data }: NodeProps<Node<CustomMindNodeData>>) {
             e.stopPropagation();
             data.onToggleCollapse();
           }}
-          className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md border border-[#383630] bg-[#141413] px-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+          className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md border border-[#242426] bg-[#000000] px-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
         >
           {data.collapsed ? (
             <>
-              <ChevronRight className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
+              <ChevronRight className="h-3 w-3 text-[#e4e4e7]" aria-hidden="true" />
               <span>{data.childCount}</span>
             </>
           ) : (
@@ -99,7 +99,7 @@ function MindMapNodeCard({ data }: NodeProps<Node<CustomMindNodeData>>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2 !w-2 !border-[#383630] !bg-[#9c998f]"
+        className="!h-2 !w-2 !border-[#242426] !bg-[#9c998f]"
       />
     </div>
   );
@@ -194,7 +194,7 @@ function buildDagreLayout(
         source: item.node.parent_id,
         target: item.node.id,
         type: "smoothstep",
-        style: { stroke: "#4b4840", strokeWidth: 1.5 },
+        style: { stroke: "#343438", strokeWidth: 1.5 },
       });
     }
   }
@@ -279,17 +279,17 @@ function InnerFlow({
         nodesConnectable={false}
         elementsSelectable={true}
       >
-        <Background color="#2f2e29" gap={18} />
+        <Background color="#1a1a1c" gap={18} />
         <Controls
           showInteractive={false}
-          className="!border-[#383630] !bg-[#1b1a17] !text-[#ecebe6] [&>button]:!border-[#2f2e29] [&>button]:!bg-[#1f1e1b] [&>button]:!fill-[#ecebe6]"
+          className="!border-[#242426] !bg-[#050505] !text-[#ecebe6] [&>button]:!border-[#1a1a1c] [&>button]:!bg-[#080808] [&>button]:!fill-[#ecebe6]"
         />
         <MiniMap
           pannable
           zoomable
-          nodeColor="#d97757"
+          nodeColor="#ffffff"
           maskColor="rgba(20, 20, 19, 0.7)"
-          className="!border !border-[#383630] !bg-[#141413]"
+          className="!border !border-[#242426] !bg-[#000000]"
         />
       </ReactFlow>
     </div>
@@ -375,7 +375,7 @@ export function MindMapCanvas({
     setExportError(null);
     try {
       const dataUrl = await toPng(container, {
-        backgroundColor: "#141413",
+        backgroundColor: "#000000",
         pixelRatio: 2,
         filter: (domNode) => {
           if (!(domNode instanceof HTMLElement)) return true;
@@ -399,7 +399,7 @@ export function MindMapCanvas({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
       {/* Canvas Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#2f2e29] bg-[#141413] px-2.5 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#1a1a1c] bg-[#000000] px-2.5 py-1.5">
         <span className="font-mono text-[11px] text-[#9c998f]">
           {rawNodes.length} nodes
         </span>
@@ -408,7 +408,7 @@ export function MindMapCanvas({
           <button
             type="button"
             onClick={() => setCollapsedIds(new Set())}
-            className="rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#383630] hover:text-[#ecebe6]"
+            className="rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#242426] hover:text-[#ecebe6]"
           >
             Expand all
           </button>
@@ -416,7 +416,7 @@ export function MindMapCanvas({
             type="button"
             onClick={() => setExpandedModal(true)}
             aria-label="Expand mind map view"
-            className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+            className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
           >
             <Maximize2 className="h-3 w-3" aria-hidden="true" />
             Expand
@@ -425,7 +425,7 @@ export function MindMapCanvas({
             type="button"
             onClick={handleExportMarkdown}
             aria-label="Export mind map Markdown outline"
-            className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+            className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
           >
             <FileCode2 className="h-3 w-3" aria-hidden="true" />
             .md
@@ -435,7 +435,7 @@ export function MindMapCanvas({
             disabled={exportingPng}
             onClick={() => void handleExportPng()}
             aria-label="Export mind map PNG"
-            className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6] disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6] disabled:opacity-50"
           >
             <Download className="h-3 w-3" aria-hidden="true" />
             PNG
@@ -450,7 +450,7 @@ export function MindMapCanvas({
       ) : null}
 
       {/* Inline Interactive Tree Canvas */}
-      <div className="min-h-[260px] flex-1 overflow-hidden rounded-xl border border-[#2f2e29] bg-[#141413]">
+      <div className="min-h-[260px] flex-1 overflow-hidden rounded-xl border border-[#1a1a1c] bg-[#000000]">
         <ReactFlowProvider>
           <InnerFlow
             rawNodes={rawNodes}
@@ -465,11 +465,11 @@ export function MindMapCanvas({
 
       {/* Node Inspector */}
       {selectedNode ? (
-        <div className="shrink-0 rounded-xl border border-[#383630] bg-[#141413] p-3">
+        <div className="shrink-0 rounded-xl border border-[#242426] bg-[#000000] p-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#d97757]" aria-hidden="true" />
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#e4e4e7]" aria-hidden="true" />
                 <h3 className="truncate text-xs font-semibold text-[#ecebe6]">
                   {selectedNode.label}
                 </h3>
@@ -482,7 +482,7 @@ export function MindMapCanvas({
             <button
               type="button"
               onClick={() => onAskAboutNode(selectedNode)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#d97757] px-2.5 py-1 text-[11px] font-medium text-[#141413] hover:bg-[#e3886a]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#ffffff] px-2.5 py-1 text-[11px] font-medium text-[#000000] hover:bg-[#e4e4e7]"
             >
               <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
               Ask about this
@@ -490,7 +490,7 @@ export function MindMapCanvas({
           </div>
 
           {selectedNode.citations.length > 0 ? (
-            <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[#2f2e29] pt-2">
+            <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[#1a1a1c] pt-2">
               {selectedNode.citations.map((sid) => {
                 const cit = citationMap.get(sid);
                 if (!cit) return null;
@@ -499,9 +499,9 @@ export function MindMapCanvas({
                     key={sid}
                     type="button"
                     onClick={() => onSelectCitation(cit)}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#383630] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#242426] bg-[#080808] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
                   >
-                    <span className="text-[#d97757]">{cit.sid}</span>
+                    <span className="text-[#e4e4e7]">{cit.sid}</span>
                     <span>· {formatLocatorLabel(cit.locator)}</span>
                   </button>
                 );
@@ -525,11 +525,11 @@ export function MindMapCanvas({
             setExpandedModal(false);
           }
         }}
-        className="m-auto h-[86vh] w-[92vw] max-w-6xl rounded-2xl border border-[#383630] bg-[#141413] p-0 text-[#ecebe6] shadow-2xl"
+        className="m-auto h-[86vh] w-[92vw] max-w-6xl rounded-2xl border border-[#242426] bg-[#000000] p-0 text-[#ecebe6] shadow-2xl"
       >
         {expandedModal ? (
           <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between border-b border-[#2f2e29] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[#1a1a1c] px-4 py-3">
               <span className="text-sm font-semibold text-[#ecebe6]">
                 Mind Map · {selectedNode?.label ?? "Overview"}
               </span>
@@ -538,7 +538,7 @@ export function MindMapCanvas({
                 autoFocus
                 onClick={() => setExpandedModal(false)}
                 aria-label="Close expanded view"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#383630] bg-[#282723] px-2.5 text-xs text-[#c8c5bc] hover:text-[#ecebe6]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#242426] bg-[#101012] px-2.5 text-xs text-[#c8c5bc] hover:text-[#ecebe6]"
               >
                 <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Close

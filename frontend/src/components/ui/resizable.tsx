@@ -26,12 +26,10 @@ export function ResizableHandle({
   return (
     <PanelResizeHandle
       className={cn(
-        "group relative flex w-3 items-center justify-center bg-transparent focus-visible:outline-none",
+        "relative w-px shrink-0 cursor-col-resize bg-[#121214] transition-colors after:absolute after:inset-y-0 after:-left-1 after:-right-1 after:content-[''] hover:bg-[#ffffff]/65 focus-visible:outline-none data-[resize-handle-active]:bg-[#ffffff]",
         className,
       )}
       {...props}
-    >
-      <div className="h-10 w-1 rounded-full bg-[#2f2e29] transition-colors group-hover:bg-[#d97757]/80 group-data-[resize-handle-active]:bg-[#d97757]" />
-    </PanelResizeHandle>
+    />
   );
 }

@@ -378,9 +378,9 @@ export function AddSourceDialog({
       closedby="any"
       aria-labelledby="add-source-title"
       onClose={handleDialogClose}
-      className="w-full max-w-xl rounded-2xl border border-[#383630] bg-[#1f1e1b] p-0 text-[#ecebe6] shadow-2xl"
+      className="w-full max-w-xl rounded-2xl border border-[#27272a] bg-[#0e0e11] p-0 text-[#ecebe6] shadow-2xl"
     >
-      <div className="flex items-center justify-between border-b border-[#2f2e29] px-5 py-4">
+      <div className="flex items-center justify-between border-b border-[#1a1a1c] px-5 py-4">
         <div>
           <h1 id="add-source-title" className="text-base font-semibold">
             Add Sources
@@ -393,7 +393,7 @@ export function AddSourceDialog({
           type="button"
           onClick={handleDialogClose}
           aria-label="Close add sources"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9c998f] hover:bg-[#282723] hover:text-[#ecebe6]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9c998f] hover:bg-[#1a1a1e] hover:text-[#ecebe6]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -402,7 +402,7 @@ export function AddSourceDialog({
       <div
         role="tablist"
         aria-label="Source intake modes"
-        className="flex border-b border-[#2f2e29] px-5 pt-2"
+        className="flex border-b border-[#1a1a1c] px-5 pt-2"
       >
         {(
           [
@@ -430,10 +430,10 @@ export function AddSourceDialog({
       <div className="p-5">
         {tab === "files" ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#d97757]/35 bg-[#d97757]/10 p-3 text-xs text-[#ecebe6]">
+            <div className="rounded-xl border border-[#ffffff]/35 bg-[#121214] p-3 text-xs text-[#ecebe6]">
               <div className="flex items-start gap-2.5">
                 <ShieldAlert
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#d97757]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#e4e4e7]"
                   aria-hidden="true"
                 />
                 <p>
@@ -452,12 +452,12 @@ export function AddSourceDialog({
               onDrop={handleDrop}
               className={`flex flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center transition-colors ${
                 dragging
-                  ? "border-[#d97757] bg-[#d97757]/10"
-                  : "border-[#383630] bg-[#141413]/70"
+                  ? "border-[#ffffff] bg-[#121214]"
+                  : "border-[#27272a] bg-[#000000]/70"
               }`}
             >
               <UploadCloud
-                className="mb-2 h-7 w-7 text-[#d97757]"
+                className="mb-2 h-7 w-7 text-[#e4e4e7]"
                 aria-hidden="true"
               />
               <p className="text-xs font-medium text-[#ecebe6]">
@@ -481,7 +481,7 @@ export function AddSourceDialog({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-3 rounded-lg border border-[#383630] bg-[#282723] px-3 py-1.5 text-xs font-medium text-[#ecebe6] hover:border-[#d97757]/60 disabled:opacity-50"
+                className="mt-3 rounded-lg border border-[#27272a] bg-[#1a1a1e] px-3 py-1.5 text-xs font-medium text-[#ecebe6] hover:border-[#52525b] disabled:opacity-50"
               >
                 Choose files
               </button>
@@ -500,12 +500,12 @@ export function AddSourceDialog({
                   return (
                     <div
                       key={item.localId}
-                      className="rounded-xl border border-[#2f2e29] bg-[#141413] p-2.5 text-xs"
+                      className="rounded-xl border border-[#1a1a1c] bg-[#000000] p-2.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
                           <FileText
-                            className="h-3.5 w-3.5 shrink-0 text-[#d97757]"
+                            className="h-3.5 w-3.5 shrink-0 text-[#e4e4e7]"
                             aria-hidden="true"
                           />
                           <span className="truncate font-medium text-[#ecebe6]">
@@ -530,7 +530,7 @@ export function AddSourceDialog({
                                 ),
                               );
                             }}
-                            className="rounded border border-[#383630] bg-[#1f1e1b] px-1.5 py-0.5 font-mono text-[10px] text-[#ecebe6]"
+                            className="rounded border border-[#27272a] bg-[#0e0e11] px-1.5 py-0.5 font-mono text-[10px] text-[#ecebe6]"
                           >
                             <option value="pdf">pdf</option>
                             <option value="docx">docx</option>
@@ -556,9 +556,9 @@ export function AddSourceDialog({
                         </div>
                       </div>
                       <div className="mt-2 flex items-center gap-2">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#282723]">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1a1a1e]">
                           <div
-                            className="h-full bg-[#d97757] transition-all"
+                            className="h-full bg-[#ffffff] transition-all"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -579,7 +579,7 @@ export function AddSourceDialog({
               <p className="text-xs text-rose-300">{uploadError}</p>
             ) : null}
 
-            <div className="flex items-center justify-between border-t border-[#2f2e29] pt-4">
+            <div className="flex items-center justify-between border-t border-[#1a1a1c] pt-4">
               <span className="font-mono text-[11px] text-[#9c998f]">
                 Batch: {formatBytes(totalQueuedBytes)} / 1.00 GB
               </span>
@@ -596,7 +596,7 @@ export function AddSourceDialog({
                   <button
                     type="button"
                     onClick={handleDialogClose}
-                    className="rounded-lg border border-[#383630] px-3 py-1.5 text-xs text-[#9c998f] hover:text-[#ecebe6]"
+                    className="rounded-lg border border-[#27272a] px-3 py-1.5 text-xs text-[#9c998f] hover:text-[#ecebe6]"
                   >
                     Cancel
                   </button>
@@ -605,7 +605,7 @@ export function AddSourceDialog({
                   type="button"
                   disabled={uploading || queuedFiles.length === 0}
                   onClick={() => void handleStartUpload()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#d97757] px-3.5 py-1.5 text-xs font-semibold text-[#141413] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffffff] px-3.5 py-1.5 text-xs font-semibold text-[#000000] disabled:opacity-50"
                 >
                   {uploading ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -632,8 +632,8 @@ export function AddSourceDialog({
                   onClick={() => setUrlKind(kind.id)}
                   className={
                     urlKind === kind.id
-                      ? "rounded-lg border border-[#d97757]/60 bg-[#d97757]/15 px-3 py-1 text-xs font-medium text-[#d97757]"
-                      : "rounded-lg border border-[#383630] bg-[#141413] px-3 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
+                      ? "rounded-lg border border-[#52525b] bg-[#18181b] px-3 py-1 text-xs font-medium text-[#e4e4e7]"
+                      : "rounded-lg border border-[#27272a] bg-[#000000] px-3 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
                   }
                 >
                   {kind.label}
@@ -666,7 +666,7 @@ export function AddSourceDialog({
                       ? "https://github.com/owner/repo"
                       : "https://example.com/article"
                 }
-                className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
+                className="w-full rounded-lg border border-[#27272a] bg-[#000000] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
               />
             </div>
             <div>
@@ -682,24 +682,24 @@ export function AddSourceDialog({
                 value={urlTitle}
                 onChange={(e) => setUrlTitle(e.target.value)}
                 placeholder="Auto-detected from page if left blank"
-                className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
+                className="w-full rounded-lg border border-[#27272a] bg-[#000000] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
               />
             </div>
             {directError ? (
               <p className="text-xs text-rose-300">{directError}</p>
             ) : null}
-            <div className="flex justify-end gap-2 border-t border-[#2f2e29] pt-4">
+            <div className="flex justify-end gap-2 border-t border-[#1a1a1c] pt-4">
               <button
                 type="button"
                 onClick={handleDialogClose}
-                className="rounded-lg border border-[#383630] px-3 py-1.5 text-xs text-[#9c998f]"
+                className="rounded-lg border border-[#27272a] px-3 py-1.5 text-xs text-[#9c998f]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submittingDirect || !urlValue.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#d97757] px-3.5 py-1.5 text-xs font-semibold text-[#141413] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffffff] px-3.5 py-1.5 text-xs font-semibold text-[#000000] disabled:opacity-50"
               >
                   {submittingDirect ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -726,7 +726,7 @@ export function AddSourceDialog({
                   id="direct-type-select"
                   value={directType}
                   onChange={(e) => setDirectType(e.target.value as "text" | "note")}
-                  className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6]"
+                  className="w-full rounded-lg border border-[#27272a] bg-[#000000] px-3 py-2 text-sm text-[#ecebe6]"
                 >
                   <option value="text">Pasted Text</option>
                   <option value="note">Note</option>
@@ -746,7 +746,7 @@ export function AddSourceDialog({
                   value={directTitle}
                   onChange={(e) => setDirectTitle(e.target.value)}
                   placeholder={directType === "note" ? "Research Note" : "Pasted Excerpt"}
-                  className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
+                  className="w-full rounded-lg border border-[#27272a] bg-[#000000] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
                 />
               </div>
             </div>
@@ -764,24 +764,24 @@ export function AddSourceDialog({
                 value={directContent}
                 onChange={(e) => setDirectContent(e.target.value)}
                 placeholder="Paste research notes, transcripts, or plain text…"
-                className="w-full rounded-lg border border-[#383630] bg-[#141413] p-3 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
+                className="w-full rounded-lg border border-[#27272a] bg-[#000000] p-3 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
               />
             </div>
             {directError ? (
               <p className="text-xs text-rose-300">{directError}</p>
             ) : null}
-            <div className="flex justify-end gap-2 border-t border-[#2f2e29] pt-4">
+            <div className="flex justify-end gap-2 border-t border-[#1a1a1c] pt-4">
               <button
                 type="button"
                 onClick={handleDialogClose}
-                className="rounded-lg border border-[#383630] px-3 py-1.5 text-xs text-[#9c998f]"
+                className="rounded-lg border border-[#27272a] px-3 py-1.5 text-xs text-[#9c998f]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submittingDirect || !directContent.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#d97757] px-3.5 py-1.5 text-xs font-semibold text-[#141413] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffffff] px-3.5 py-1.5 text-xs font-semibold text-[#000000] disabled:opacity-50"
               >
                 {submittingDirect ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

@@ -3,20 +3,20 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #141413;
-  --bg-sidebar: #1b1a17;
-  --bg-card: #1f1e1b;
-  --bg-elevated: #282723;
-  --bg-popover: #262521;
-  --border-subtle: #2f2e29;
-  --border-strong: #3c3a34;
+  --bg-canvas: #000000;
+  --bg-sidebar: #050505;
+  --bg-card: #080808;
+  --bg-elevated: #101012;
+  --bg-popover: #0c0c0c;
+  --border-subtle: #1a1a1c;
+  --border-strong: #2a2a2d;
   --text-primary: #ecebe6;
   --text-muted: #9c998f;
-  --accent: #d97757;
-  --accent-hover: #e3886a;
+  --accent: #ffffff;
+  --accent-hover: #e4e4e7;
   --accent-soft: rgba(217, 119, 87, 0.14);
-  --scrollbar-track: #1b1a17;
-  --scrollbar-thumb: #3c3a34;
+  --scrollbar-track: #050505;
+  --scrollbar-thumb: #2a2a2d;
 
   accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);

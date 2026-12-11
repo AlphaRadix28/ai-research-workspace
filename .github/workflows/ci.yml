@@ -54,4 +54,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Validate Compose config
-        run: docker compose config -q
+        run: |
+          docker compose config -q
+          docker compose -f docker-compose.prod.yml config -q
+
+      - name: Validate deployment scripts
+        run: |
+          bash -n scripts/backup.sh
+          python3 scripts/preflight_prod.py --files-only

@@ -19,9 +19,13 @@
 		}
 	}
 
-	# Serve built React SPA with client-side router fallback
+	# Serve built React SPA with client-side router fallback and safe asset caching
 	handle {
 		root * /srv
+		@immutable path /assets/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}

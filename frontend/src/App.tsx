@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-  Command,
   Menu,
   PanelLeftOpen,
   PanelRightOpen,
-  RefreshCw,
-  Settings,
 } from "lucide-react";
 import {
   AppSidebar,
@@ -48,7 +45,7 @@ import {
   isDemoMode,
   retrySource,
 } from "@/lib/api";
-import type { DirectSourceType, Notebook, SourceItem } from "@/lib/types";
+import type { DirectSourceType, Notebook, SourceItem, ToggleSource } from "@/lib/types";
 
 type PaneId = "sources" | "thread" | "studio";
 
@@ -105,6 +102,7 @@ export function App() {
   const [sourcesLoading, setSourcesLoading] = useState(false);
   const [sourcesError, setSourcesError] = useState<string | null>(null);
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+  const [liveToggles, setLiveToggles] = useState<ToggleSource[]>([]);
 
   const [addSourceOpen, setAddSourceOpen] = useState(false);
   const [addSourceTab, setAddSourceTab] = useState<AddSourceTab>("files");
@@ -370,6 +368,12 @@ export function App() {
     setSelectedSourceIds(checked ? sources.map((s) => s.id) : []);
   };
 
+  const handleToggleLiveSource = (id: ToggleSource) => {
+    setLiveToggles((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
   const handleDeleteSource = async (sourceId: string) => {
     if (!authToken) return;
     await deleteSource(authToken, sourceId);
@@ -500,6 +504,8 @@ export function App() {
       selectedSourceIds={selectedSourceIds}
       onToggleSource={handleToggleSource}
       onToggleAll={handleToggleAllSources}
+      liveToggles={liveToggles}
+      onToggleLiveSource={handleToggleLiveSource}
       onOpenAddSources={() => {
         setAddSourceTab("files");
         setAddSourceDirectType("text");
@@ -517,7 +523,7 @@ export function App() {
   );
 
   return (
-    <div className="flex h-full bg-[#141413] text-[#ecebe6]">
+    <div className="flex h-full bg-[#000000] text-[#ecebe6]">
       {!isNarrow || mobileSidebarOpen ? (
         <AppSidebar
           collapsed={!isNarrow && sidebarCollapsed}
@@ -542,27 +548,27 @@ export function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Notebook Bar */}
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#2f2e29] bg-[#141413] px-4">
+        <header className="flex h-11 shrink-0 items-center justify-between border-b border-[#121214] bg-[#000000] px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             {isNarrow ? (
               <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(true)}
                 aria-label="Open workspace sidebar"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9c998f] hover:bg-[#282723] hover:text-[#ecebe6]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9c998f] hover:bg-[#101012] hover:text-[#ecebe6]"
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : null}
             <h1 className="truncate text-sm font-semibold tracking-tight text-[#ecebe6]">
-              {activeNotebook?.title ?? "No Notebook Selected"}
+              {activeNotebook?.title ?? "Untitled Notebook"}
             </h1>
             {demoMode ? (
               <button
                 type="button"
                 onClick={toggleDemoMode}
                 title="Click to exit Offline Demo Mode"
-                className="shrink-0 rounded-full border border-[#d97757]/60 bg-[#d97757]/15 px-2 py-0.5 font-mono text-[10px] text-[#d97757] hover:bg-[#d97757]/25"
+                className="shrink-0 rounded-full border border-[#52525b] bg-[#18181b] px-2 py-0.5 font-mono text-[10px] text-[#e4e4e7] hover:bg-[#27272a]"
               >
                 Offline Demo (?demo=1) · Exit
               </button>
@@ -574,7 +580,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setSourcesCollapsed(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#383630] bg-[#1f1e1b] px-2.5 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#242426] bg-[#080808] px-2.5 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
               >
                 <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 Sources
@@ -584,7 +590,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setStudioCollapsed(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#383630] bg-[#1f1e1b] px-2.5 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#242426] bg-[#080808] px-2.5 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
               >
                 <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 Studio
@@ -594,7 +600,7 @@ export function App() {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-center gap-2 rounded-full border border-[#383630] bg-[#1f1e1b] px-2.5 py-1 font-mono text-[11px]"
+              className="flex items-center gap-2 rounded-full border border-[#242426] bg-[#080808] px-2.5 py-1 font-mono text-[11px]"
             >
               <span
                 className={
@@ -614,34 +620,6 @@ export function App() {
                 <span className="text-rose-300">API offline</span>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Open command palette"
-              className="hidden items-center gap-1 rounded-lg border border-[#383630] bg-[#1f1e1b] px-2 py-1 font-mono text-[10px] text-[#9c998f] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6] sm:inline-flex"
-            >
-              <Command className="h-3 w-3" aria-hidden="true" />
-              <span>K</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void checkHealth()}
-              aria-label="Refresh API health"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#383630] bg-[#1f1e1b] text-[#9c998f] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openSettings("general")}
-              aria-label="Workspace settings"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#383630] bg-[#1f1e1b] text-[#9c998f] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
-            >
-              <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
           </div>
         </header>
 
@@ -652,7 +630,7 @@ export function App() {
               <div
                 role="tablist"
                 aria-label="Workspace panes"
-                className="flex shrink-0 border-b border-[#2f2e29] bg-[#1b1a17]"
+                className="flex shrink-0 border-b border-[#1a1a1c] bg-[#050505]"
               >
                 {PANE_META.map((pane, idx) => (
                   <button
@@ -674,7 +652,7 @@ export function App() {
                 role="tabpanel"
                 aria-labelledby={`tab-${activeTab}`}
                 tabIndex={0}
-                className="min-h-0 flex-1 p-2.5"
+                className="min-h-0 flex-1"
               >
                 {activeTab === "sources" ? (
                   sourcesPaneNode(false)
@@ -683,6 +661,7 @@ export function App() {
                     token={authToken}
                     notebookId={activeNotebook?.id ?? null}
                     selectedSourceIds={selectedSourceIds}
+                    toggles={liveToggles}
                     prefillPrompt={prefillPrompt}
                     onSourceSaved={(src) => handleSourcesAdded([src])}
                     onRunStudioSlash={triggerStudioCommand}
@@ -703,7 +682,7 @@ export function App() {
               </div>
             </div>
           ) : (
-            <div className="h-full p-3">
+            <div className="h-full">
               <ResizablePanelGroup
                 direction="horizontal"
                 autoSaveId="workspace-cards-v2"
@@ -722,6 +701,7 @@ export function App() {
                     token={authToken}
                     notebookId={activeNotebook?.id ?? null}
                     selectedSourceIds={selectedSourceIds}
+                    toggles={liveToggles}
                     prefillPrompt={prefillPrompt}
                     onSourceSaved={(src) => handleSourcesAdded([src])}
                     onRunStudioSlash={triggerStudioCommand}

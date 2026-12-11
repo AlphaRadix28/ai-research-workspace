@@ -80,15 +80,15 @@ export function CitationDrawer({ citation, onClose }: CitationDrawerProps) {
       <div className="flex h-full w-full justify-end">
         <div
           ref={sheetRef}
-          className="flex h-full w-full max-w-md flex-col border-l border-[#383630] bg-[#1b1a17] shadow-2xl"
+          className="flex h-full w-full max-w-md flex-col border-l border-[#27272a] bg-[#050505] shadow-2xl"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-[#2f2e29] px-5 py-4">
+          <div className="flex items-start justify-between gap-3 border-b border-[#1a1a1c] px-5 py-4">
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-md border border-[#d97757]/50 bg-[#d97757]/15 px-2 py-0.5 font-mono text-xs font-semibold text-[#d97757]">
+                <span className="inline-flex items-center rounded-md border border-[#3f3f46] bg-[#18181b] px-2 py-0.5 font-mono text-xs font-semibold text-[#e4e4e7]">
                   {citation?.sid ?? ""}
                 </span>
-                <span className="rounded bg-[#282723] px-2 py-0.5 font-mono text-[11px] uppercase text-[#9c998f]">
+                <span className="rounded bg-[#18181b] px-2 py-0.5 font-mono text-[11px] uppercase text-[#9c998f]">
                   {citation?.source_type ?? ""}
                 </span>
                 {citation ? (
@@ -110,7 +110,7 @@ export function CitationDrawer({ citation, onClose }: CitationDrawerProps) {
               autoFocus
               onClick={onClose}
               aria-label="Close citation drawer"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#383630] bg-[#282723] text-[#9c998f] transition-colors hover:text-[#ecebe6]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#27272a] bg-[#18181b] text-[#9c998f] transition-colors hover:text-[#ecebe6]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -119,7 +119,7 @@ export function CitationDrawer({ citation, onClose }: CitationDrawerProps) {
           <div className="scroller flex-1 overflow-y-auto px-5 py-4">
             <div className="mb-3 flex items-center justify-between text-[11px] text-[#9c998f]">
               <span className="inline-flex items-center gap-1.5 font-medium uppercase tracking-wider">
-                <FileText className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                <FileText className="h-3.5 w-3.5 text-[#e4e4e7]" aria-hidden="true" />
                 Retrieved Evidence
               </span>
               {externalHref ? (
@@ -127,7 +127,7 @@ export function CitationDrawer({ citation, onClose }: CitationDrawerProps) {
                   href={externalHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#d97757] hover:underline"
+                  className="inline-flex items-center gap-1 text-[#e4e4e7] hover:underline"
                 >
                   Open URL
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -135,7 +135,7 @@ export function CitationDrawer({ citation, onClose }: CitationDrawerProps) {
               ) : null}
             </div>
 
-            <div className="rounded-xl border border-[#2f2e29] bg-[#141413] p-4 text-xs leading-relaxed text-[#ecebe6] whitespace-pre-wrap break-words">
+            <div className="rounded-xl border border-[#1a1a1c] bg-[#000000] p-4 text-xs leading-relaxed text-[#ecebe6] whitespace-pre-wrap break-words">
               {citation?.text ?? ""}
             </div>
           </div>

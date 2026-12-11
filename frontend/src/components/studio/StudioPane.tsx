@@ -1,18 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  BookOpen,
   Clock,
   FileText,
-  GitCompareArrows,
   GitFork,
-  HelpCircle,
   Loader2,
   PanelRightClose,
-  Presentation,
   SlidersHorizontal,
   Table2,
-  Volume2,
 } from "lucide-react";
 import {
   ApiClientError,
@@ -86,23 +81,10 @@ const CORE_TILES: Array<{
   icon: typeof GitFork;
   color: string;
 }> = [
-  { id: "mindmap", label: "Mind Map", icon: GitFork, color: "text-[#d97757]" },
+  { id: "mindmap", label: "Mind Map", icon: GitFork, color: "text-[#e4e4e7]" },
   { id: "report", label: "Reports", icon: FileText, color: "text-[#58b88a]" },
   { id: "table", label: "Data Table", icon: Table2, color: "text-[#c9b896]" },
-  { id: "timeline", label: "Timeline", icon: Clock, color: "text-[#d97757]" },
-];
-
-const SECONDARY_TOOLS: Array<{
-  id: ActiveStudioTool;
-  label: string;
-  icon: typeof BookOpen;
-  color: string;
-}> = [
-  { id: "flashcards", label: "Flashcards", icon: BookOpen, color: "text-[#d97757]" },
-  { id: "quiz", label: "Quiz", icon: HelpCircle, color: "text-[#58b88a]" },
-  { id: "disagreement", label: "Compare", icon: GitCompareArrows, color: "text-[#c9b896]" },
-  { id: "audio", label: "Audio", icon: Volume2, color: "text-[#d97757]" },
-  { id: "slides", label: "Slides", icon: Presentation, color: "text-[#58b88a]" },
+  { id: "timeline", label: "Timeline", icon: Clock, color: "text-[#e4e4e7]" },
 ];
 
 const REPORT_KINDS: Array<{ id: ReportKind; label: string }> = [
@@ -144,7 +126,6 @@ export function StudioPane({
   onCollapse,
   externalCommand = null,
 }: StudioPaneProps) {
-  const instructionId = useId();
   const [activeTool, setActiveTool] = useState<ActiveStudioTool>("mindmap");
   const [reportKind, setReportKind] = useState<ReportKind>("briefing");
   const [artifacts, setArtifacts] = useState<StudioArtifact[]>([]);
@@ -153,7 +134,6 @@ export function StudioPane({
   >({});
   const [loadingArtifacts, setLoadingArtifacts] = useState(false);
 
-  const [instruction, setInstruction] = useState("");
   const [showRanges, setShowRanges] = useState(false);
   const [rangeDrafts, setRangeDrafts] = useState<
     Record<string, { from: string; to: string }>
@@ -226,8 +206,7 @@ export function StudioPane({
         }
       }
 
-      const effInstruction =
-        customInstruction !== undefined ? customInstruction.trim() : instruction.trim();
+      const effInstruction = customInstruction?.trim();
 
       setGenerating(true);
       setErrorMsg(null);
@@ -264,7 +243,6 @@ export function StudioPane({
       generating,
       readySelectedSources,
       rangeDrafts,
-      instruction,
       reportKind,
     ],
   );
@@ -272,9 +250,6 @@ export function StudioPane({
   useEffect(() => {
     if (!externalCommand) return;
     setActiveTool(externalCommand.tool);
-    if (externalCommand.instruction !== undefined) {
-      setInstruction(externalCommand.instruction);
-    }
     void runGenerateForTool(externalCommand.tool, externalCommand.instruction);
   }, [externalCommand]);
 
@@ -297,12 +272,12 @@ export function StudioPane({
   return (
     <section
       aria-labelledby="studio-heading"
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#2f2e29] bg-[#1f1e1b]"
+      className="flex h-full flex-col overflow-hidden bg-[#000000]"
     >
       {/* Header */}
       <div
         data-no-print="true"
-        className="flex h-12 shrink-0 items-center justify-between border-b border-[#2f2e29] px-4"
+        className="flex h-11 shrink-0 items-center justify-between border-b border-[#121214] px-4"
       >
         <h2
           id="studio-heading"
@@ -315,7 +290,7 @@ export function StudioPane({
             type="button"
             onClick={onCollapse}
             aria-label="Collapse Studio panel"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9c998f] transition-colors hover:bg-[#282723] hover:text-[#ecebe6]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9c998f] transition-colors hover:bg-[#121215] hover:text-[#ecebe6]"
           >
             <PanelRightClose className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -339,14 +314,14 @@ export function StudioPane({
                 }}
                 className={
                   selected
-                    ? "flex flex-col items-start justify-between rounded-xl border border-[#d97757]/70 bg-[#282723] p-2.5 text-left transition-colors"
-                    : "flex flex-col items-start justify-between rounded-xl border border-[#383630] bg-[#282723] p-2.5 text-left transition-colors hover:border-[#4b4840]"
+                    ? "flex flex-col items-start justify-between rounded-xl border border-[#52525b] bg-[#121215] p-2.5 text-left transition-colors"
+                    : "flex flex-col items-start justify-between rounded-xl border border-[#27272a] bg-[#121215] p-2.5 text-left transition-colors hover:border-[#343438]"
                 }
               >
                 <div className="flex w-full items-center justify-between">
                   <Icon className={`h-4 w-4 ${color}`} aria-hidden="true" />
                   {count > 0 ? (
-                    <span className="rounded bg-[#d97757]/15 px-1.5 py-0.5 font-mono text-[10px] text-[#d97757]">
+                    <span className="rounded bg-[#18181b] px-1.5 py-0.5 font-mono text-[10px] text-[#e4e4e7]">
                       {count}
                     </span>
                   ) : null}
@@ -357,51 +332,17 @@ export function StudioPane({
           })}
         </div>
 
-        {/* Compact Secondary Study & Stretch Strip */}
-        <div data-no-print="true" className="flex shrink-0 flex-wrap gap-1.5">
-          {SECONDARY_TOOLS.map(({ id, label, icon: Icon, color }) => {
-            const count = artifacts.filter((a) => a.type === id).length;
-            const selected = activeTool === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => {
-                  setActiveTool(id);
-                  setErrorMsg(null);
-                }}
-                className={
-                  selected
-                    ? "inline-flex flex-1 min-w-[82px] items-center justify-between gap-1 rounded-lg border border-[#d97757]/70 bg-[#282723] px-2 py-1.5 text-[11px] font-medium text-[#ecebe6] transition-colors"
-                    : "inline-flex flex-1 min-w-[82px] items-center justify-between gap-1 rounded-lg border border-[#2f2e29] bg-[#141413] px-2 py-1.5 text-[11px] font-medium text-[#c8c5bc] transition-colors hover:border-[#383630] hover:text-[#ecebe6]"
-                }
-              >
-                <span className="flex items-center gap-1">
-                  <Icon className={`h-3 w-3 ${color}`} aria-hidden="true" />
-                  {label}
-                </span>
-                {count > 0 ? (
-                  <span className="rounded bg-[#d97757]/15 px-1 font-mono text-[9px] text-[#d97757]">
-                    {count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
         {/* Generator Controls */}
         <div className="flex min-h-0 flex-1 flex-col gap-2.5">
           <div
             data-no-print="true"
-            className="shrink-0 space-y-2 rounded-xl border border-[#2f2e29] bg-[#141413] p-3"
+            className="shrink-0 space-y-2 rounded-xl border border-[#222226] bg-[#000000] p-3"
           >
             {activeTool === "report" ? (
               <div
                 role="group"
                 aria-label="Report format"
-                className="flex items-center gap-1 rounded-lg border border-[#2f2e29] bg-[#1b1a17] p-0.5"
+                className="flex items-center gap-1 rounded-lg border border-[#222226] bg-[#0e0e11] p-0.5"
               >
                 {REPORT_KINDS.map((kind) => (
                   <button
@@ -411,7 +352,7 @@ export function StudioPane({
                     onClick={() => setReportKind(kind.id)}
                     className={
                       reportKind === kind.id
-                        ? "flex-1 rounded-md bg-[#282723] px-2 py-1 text-[11px] font-medium text-[#ecebe6]"
+                        ? "flex-1 rounded-md bg-[#121215] px-2 py-1 text-[11px] font-medium text-[#ecebe6]"
                         : "flex-1 rounded-md px-2 py-1 text-[11px] text-[#9c998f] hover:text-[#ecebe6]"
                     }
                   >
@@ -421,30 +362,12 @@ export function StudioPane({
               </div>
             ) : null}
 
-            <div>
-              <label
-                htmlFor={instructionId}
-                className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#9c998f]"
-              >
-                Focus instruction (optional)
-              </label>
-              <input
-                id={instructionId}
-                type="text"
-                value={instruction}
-                disabled={generating || !notebookId}
-                onChange={(e) => setInstruction(e.target.value)}
-                placeholder="e.g. Compare training cost & scaling limits"
-                className="w-full rounded-lg border border-[#383630] bg-[#1b1a17] px-2.5 py-1.5 text-xs text-[#ecebe6] placeholder:text-[#7c796f] focus:outline-none"
-              />
-            </div>
-
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setShowRanges((v) => !v)}
                 aria-expanded={showRanges}
-                className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#9c998f] hover:border-[#383630] hover:text-[#ecebe6]"
+                className="inline-flex items-center gap-1 rounded-md border border-[#222226] px-2 py-1 font-mono text-[10px] text-[#9c998f] hover:border-[#27272a] hover:text-[#ecebe6]"
               >
                 <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
                 Ranges ({readySelectedSources.length} src)
@@ -454,7 +377,7 @@ export function StudioPane({
                 type="button"
                 disabled={!notebookId || !token || generating}
                 onClick={() => void runGenerateForTool(activeTool)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#d97757] px-3 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#e3886a] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#ffffff] px-3 py-1.5 text-xs font-medium text-[#000000] hover:bg-[#e4e4e7] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {generating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -464,7 +387,7 @@ export function StudioPane({
             </div>
 
             {showRanges && readySelectedSources.length > 0 ? (
-              <div className="space-y-1.5 border-t border-[#2f2e29] pt-2">
+              <div className="space-y-1.5 border-t border-[#222226] pt-2">
                 {readySelectedSources.map((src) => {
                   const isNonPaginated = NON_PAGINATED_TYPES.has(src.type);
                   const draft = rangeDrafts[src.id] ?? { from: "", to: "" };
@@ -494,7 +417,7 @@ export function StudioPane({
                                 [src.id]: { ...draft, from: e.target.value },
                               }))
                             }
-                            className="w-14 rounded border border-[#383630] bg-[#1b1a17] px-1.5 py-0.5 font-mono text-[10px] text-[#ecebe6]"
+                            className="w-14 rounded border border-[#27272a] bg-[#0e0e11] px-1.5 py-0.5 font-mono text-[10px] text-[#ecebe6]"
                           />
                           <span className="text-[#7c796f]">-</span>
                           <input
@@ -509,7 +432,7 @@ export function StudioPane({
                                 [src.id]: { ...draft, to: e.target.value },
                               }))
                             }
-                            className="w-14 rounded border border-[#383630] bg-[#1b1a17] px-1.5 py-0.5 font-mono text-[10px] text-[#ecebe6]"
+                            className="w-14 rounded border border-[#27272a] bg-[#0e0e11] px-1.5 py-0.5 font-mono text-[10px] text-[#ecebe6]"
                           />
                         </div>
                       )}
@@ -545,8 +468,8 @@ export function StudioPane({
                   }
                   className={
                     art.id === activeArtifact?.id
-                      ? "rounded-md border border-[#d97757]/60 bg-[#d97757]/15 px-2 py-0.5 font-mono text-[10px] text-[#d97757]"
-                      : "rounded-md border border-[#2f2e29] bg-[#141413] px-2 py-0.5 font-mono text-[10px] text-[#9c998f] hover:text-[#ecebe6]"
+                      ? "rounded-md border border-[#52525b] bg-[#18181b] px-2 py-0.5 font-mono text-[10px] text-[#e4e4e7]"
+                      : "rounded-md border border-[#222226] bg-[#000000] px-2 py-0.5 font-mono text-[10px] text-[#9c998f] hover:text-[#ecebe6]"
                   }
                 >
                   {ARTIFACT_TAB_PREFIX[activeTool]} {toolArtifacts.length - idx}
@@ -556,9 +479,9 @@ export function StudioPane({
           ) : null}
 
           {loadingArtifacts && !activeArtifact ? (
-            <div className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#2f2e29] bg-[#141413]/50 p-5 text-xs text-[#9c998f]">
+            <div className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#222226] bg-[#000000]/50 p-5 text-xs text-[#9c998f]">
               <Loader2
-                className="h-4 w-4 animate-spin text-[#d97757]"
+                className="h-4 w-4 animate-spin text-[#e4e4e7]"
                 aria-hidden="true"
               />
               Loading Studio outputs…
@@ -611,13 +534,12 @@ export function StudioPane({
               />
             )
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#2f2e29] bg-[#141413]/50 p-5 text-center">
-              <p className="text-xs font-medium text-[#d97757]">
+            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#222226] bg-[#000000]/50 p-5 text-center">
+              <p className="text-xs font-medium text-[#e4e4e7]">
                 Studio output will be saved here
               </p>
               <p className="mt-1.5 text-[11px] leading-relaxed text-[#9c998f]">
-                Generate cited Mind Maps, Reports, Data Tables, Timelines, Flashcards,
-                Quizzes, Claim Comparisons, Audio Overviews, and Slide Decks.
+                Generate cited Mind Maps, Reports, Data Tables, and Timelines.
               </p>
             </div>
           )}

@@ -53,9 +53,9 @@ function CitationChip({
       type="button"
       onClick={() => onSelectCitation(cit)}
       title={`${cit.title} · ${formatLocatorLabel(cit.locator)}`}
-      className="inline-flex items-center gap-1 rounded border border-[#383630] bg-[#1f1e1b] px-1.5 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+      className="inline-flex items-center gap-1 rounded border border-[#242426] bg-[#080808] px-1.5 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
     >
-      <span className="text-[#d97757]">{cit.sid}</span>
+      <span className="text-[#e4e4e7]">{cit.sid}</span>
       <span>· {formatLocatorLabel(cit.locator)}</span>
     </button>
   );
@@ -73,13 +73,13 @@ export function ReportViewer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2f2e29] bg-[#141413] px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1a1a1c] bg-[#000000] px-3 py-2">
         <h3 className="truncate text-xs font-semibold text-[#ecebe6]">{title}</h3>
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={() => exportMarkdown(`report-${artifact.id.slice(0, 8)}.md`, `# ${title}\n\n${markdown}`)}
-            className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+            className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
           >
             <FileCode2 className="h-3 w-3" aria-hidden="true" />
             .md
@@ -88,7 +88,7 @@ export function ReportViewer({
             <button
               type="button"
               onClick={() => exportCitationsBibtex(`refs-${artifact.id.slice(0, 8)}.bib`, artifact.citations)}
-              className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
             >
               <BookCopy className="h-3 w-3" aria-hidden="true" />
               BibTeX
@@ -97,7 +97,7 @@ export function ReportViewer({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+            className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
           >
             <Printer className="h-3 w-3" aria-hidden="true" />
             Print PDF
@@ -105,7 +105,7 @@ export function ReportViewer({
         </div>
       </div>
 
-      <article className="scroller flex-1 overflow-y-auto rounded-xl border border-[#2f2e29] bg-[#141413] p-4">
+      <article className="scroller flex-1 overflow-y-auto rounded-xl border border-[#1a1a1c] bg-[#000000] p-4">
         <MarkdownRenderer
           content={markdown}
           citations={artifact.citations}
@@ -162,7 +162,7 @@ export function FlashcardsViewer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between rounded-xl border border-[#2f2e29] bg-[#141413] px-3 py-2 font-mono text-[11px]">
+      <div className="flex items-center justify-between rounded-xl border border-[#1a1a1c] bg-[#000000] px-3 py-2 font-mono text-[11px]">
         <span className="text-[#c8c5bc]">
           Card {index + 1}/{deck.length} ·{" "}
           <span className="text-emerald-400">{gotItCount} got it</span> ·{" "}
@@ -171,7 +171,7 @@ export function FlashcardsViewer({
         <button
           type="button"
           onClick={handleShuffle}
-          className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+          className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
         >
           <Shuffle className="h-3 w-3" aria-hidden="true" />
           Shuffle
@@ -182,9 +182,9 @@ export function FlashcardsViewer({
         type="button"
         onClick={() => setFlipped((f) => !f)}
         aria-label={flipped ? "Show flashcard front" : "Reveal flashcard answer"}
-        className="flex min-h-[190px] flex-1 flex-col items-center justify-center rounded-2xl border border-[#383630] bg-[#141413] p-5 text-center transition-colors hover:border-[#d97757]/60"
+        className="flex min-h-[190px] flex-1 flex-col items-center justify-center rounded-2xl border border-[#242426] bg-[#000000] p-5 text-center transition-colors hover:border-[#52525b]"
       >
-        <span className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[#d97757]">
+        <span className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[#e4e4e7]">
           {flipped ? "Answer" : "Prompt (click to flip)"}
         </span>
         <p className="text-sm leading-relaxed text-[#ecebe6]">
@@ -202,7 +202,7 @@ export function FlashcardsViewer({
               setFlipped(false);
             }}
             aria-label="Previous flashcard"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#383630] bg-[#141413] text-[#c8c5bc] disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#242426] bg-[#000000] text-[#c8c5bc] disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -214,7 +214,7 @@ export function FlashcardsViewer({
               setFlipped(false);
             }}
             aria-label="Next flashcard"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#383630] bg-[#141413] text-[#c8c5bc] disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#242426] bg-[#000000] text-[#c8c5bc] disabled:opacity-40"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -290,7 +290,7 @@ export function QuizViewer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      <div className="flex items-center justify-between rounded-xl border border-[#2f2e29] bg-[#141413] px-3 py-2 font-mono text-[11px]">
+      <div className="flex items-center justify-between rounded-xl border border-[#1a1a1c] bg-[#000000] px-3 py-2 font-mono text-[11px]">
         <span className="text-[#ecebe6]">
           Score: {correctCount}/{questions.length}{" "}
           <span className="text-[#9c998f]">({answeredCount} answered)</span>
@@ -299,7 +299,7 @@ export function QuizViewer({
           <button
             type="button"
             onClick={() => setAnswers({})}
-            className="rounded border border-[#2f2e29] px-2 py-0.5 text-[10px] text-[#9c998f] hover:text-[#ecebe6]"
+            className="rounded border border-[#1a1a1c] px-2 py-0.5 text-[10px] text-[#9c998f] hover:text-[#ecebe6]"
           >
             Reset
           </button>
@@ -313,7 +313,7 @@ export function QuizViewer({
           return (
             <div
               key={qIdx}
-              className="rounded-xl border border-[#2f2e29] bg-[#141413] p-3 text-xs"
+              className="rounded-xl border border-[#1a1a1c] bg-[#000000] p-3 text-xs"
             >
               <p className="font-medium text-[#ecebe6]">
                 {qIdx + 1}. {q.question}
@@ -325,13 +325,13 @@ export function QuizViewer({
                   let cls =
                     "flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left transition-colors ";
                   if (!hasPicked) {
-                    cls += "border-[#2f2e29] bg-[#1b1a17] text-[#c8c5bc] hover:border-[#d97757]/60";
+                    cls += "border-[#1a1a1c] bg-[#050505] text-[#c8c5bc] hover:border-[#52525b]";
                   } else if (isCorrectOpt) {
                     cls += "border-emerald-500/50 bg-emerald-500/15 text-emerald-200";
                   } else if (isPicked) {
                     cls += "border-rose-500/50 bg-rose-500/15 text-rose-200";
                   } else {
-                    cls += "border-[#2f2e29] bg-[#1b1a17]/50 text-[#7c796f]";
+                    cls += "border-[#1a1a1c] bg-[#050505]/50 text-[#7c796f]";
                   }
                   return (
                     <button
@@ -353,7 +353,7 @@ export function QuizViewer({
               </div>
 
               {hasPicked ? (
-                <div className="mt-2.5 border-t border-[#2f2e29] pt-2 text-[11px] leading-relaxed text-[#c8c5bc]">
+                <div className="mt-2.5 border-t border-[#1a1a1c] pt-2 text-[11px] leading-relaxed text-[#c8c5bc]">
                   <p>{q.explanation}</p>
                   {q.citation ? (
                     <div className="mt-1.5">
@@ -416,14 +416,14 @@ export function DataTableViewer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      <div className="flex items-center justify-between rounded-xl border border-[#2f2e29] bg-[#141413] px-3 py-2">
+      <div className="flex items-center justify-between rounded-xl border border-[#1a1a1c] bg-[#000000] px-3 py-2">
         <span className="font-mono text-[11px] text-[#9c998f]">
           {rows.length} rows × {columns.length} cols
         </span>
         <button
           type="button"
           onClick={() => exportTableCsv(`table-${artifact.id.slice(0, 8)}.csv`, columns, rows)}
-          className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+          className="inline-flex items-center gap-1 rounded-md border border-[#1a1a1c] px-2 py-1 font-mono text-[10px] text-[#c8c5bc] hover:border-[#52525b] hover:text-[#ecebe6]"
         >
           <Download className="h-3 w-3" aria-hidden="true" />
           CSV
@@ -431,30 +431,30 @@ export function DataTableViewer({
       </div>
 
       {chartModel ? (
-        <div className="h-44 shrink-0 rounded-xl border border-[#2f2e29] bg-[#141413] p-2.5">
+        <div className="h-44 shrink-0 rounded-xl border border-[#1a1a1c] bg-[#000000] p-2.5">
           <p className="mb-1 font-mono text-[10px] text-[#9c998f]">
             {chartModel.metricName}
           </p>
           <ResponsiveContainer width="100%" height="88%">
             <BarChart data={chartModel.data}>
-              <CartesianGrid stroke="#2f2e29" strokeDasharray="3 3" />
+              <CartesianGrid stroke="#1a1a1c" strokeDasharray="3 3" />
               <XAxis dataKey="name" tick={{ fill: "#9c998f", fontSize: 10 }} />
               <YAxis tick={{ fill: "#9c998f", fontSize: 10 }} width={40} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#1b1a17",
-                  borderColor: "#383630",
+                  backgroundColor: "#050505",
+                  borderColor: "#242426",
                   fontSize: "11px",
                   color: "#ecebe6",
                 }}
               />
-              <Bar dataKey="value" fill="#d97757" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill="#ffffff" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       ) : null}
 
-      <div className="scroller flex-1 overflow-auto rounded-xl border border-[#2f2e29] bg-[#141413]">
+      <div className="scroller flex-1 overflow-auto rounded-xl border border-[#1a1a1c] bg-[#000000]">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr>
@@ -462,14 +462,14 @@ export function DataTableViewer({
                 <th
                   key={idx}
                   scope="col"
-                  className="sticky top-0 border-b border-[#2f2e29] bg-[#1b1a17] px-3 py-2 font-medium text-[#ecebe6]"
+                  className="sticky top-0 border-b border-[#1a1a1c] bg-[#050505] px-3 py-2 font-medium text-[#ecebe6]"
                 >
                   {col}
                 </th>
               ))}
               <th
                 scope="col"
-                className="sticky top-0 border-b border-[#2f2e29] bg-[#1b1a17] px-3 py-2 font-medium text-[#9c998f]"
+                className="sticky top-0 border-b border-[#1a1a1c] bg-[#050505] px-3 py-2 font-medium text-[#9c998f]"
               >
                 Sources
               </th>
@@ -477,7 +477,7 @@ export function DataTableViewer({
           </thead>
           <tbody>
             {rows.map((row, rIdx) => (
-              <tr key={rIdx} className="border-b border-[#2f2e29]/60">
+              <tr key={rIdx} className="border-b border-[#1a1a1c]/60">
                 {columns.map((_, cIdx) => (
                   <td key={cIdx} className="px-3 py-2 text-[#c8c5bc]">
                     {row.cells[cIdx] ?? ""}

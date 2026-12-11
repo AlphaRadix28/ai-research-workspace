@@ -1,0 +1,29 @@
+# Git & local caches
+.git
+.gitignore
+.DS_Store
+
+# Secrets & local envs (injected via env_file at runtime, never baked into images)
+.env
+.env.*
+!.env.example
+
+# Python local artifacts
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Node local artifacts (installed cleanly inside frontend/Dockerfile.prod)
+frontend/node_modules
+frontend/dist
+frontend/*.tsbuildinfo
+
+# Local docs / scratch / backups
+docs
+backups
+tmp
+*.tmp

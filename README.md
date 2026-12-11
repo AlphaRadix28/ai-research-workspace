@@ -82,4 +82,5 @@ npm run build --prefix frontend
 
 - **VPS Deployment & Hardening:** [docs/vps-deploy.md](docs/vps-deploy.md)
 - **CI/CD Pipeline Notes:** [docs/ci-cd.md](docs/ci-cd.md)
+- **Full Implementation & Phase Audit Review (Phases 1–13):** [docs/implementation-review.md](docs/implementation-review.md)
 - **Backups:** [scripts/backup.sh](scripts/backup.sh) creates gzipped `mongodump` archives with retention pruning and optional off-site upload to Cloudflare R2 (`BACKUP_UPLOAD_TO_R2=1`).

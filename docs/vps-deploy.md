@@ -88,11 +88,17 @@ Fill in `MONGODB_URI`, `R2_*`, `GEMINI_API_KEY`, `NVIDIA_API_KEY`, `NVIDIA_SMART
 
 ## 4. First Boot & Index Verification
 
+Run the preflight validator on the VPS before booting:
+
 ```bash
 cd ~/ai-research-workspace
+python3 scripts/preflight_prod.py
+docker compose -f docker-compose.prod.yml config -q
 docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps
 ```
+
+*(Note: `docker-compose.prod.yml` persists local `fastembed`/HuggingFace weights across rebuilds in the `model_cache` Docker volume and bounds container logs to `10m` x `3` files per service.)*
 
 Verify the stack through Caddy HTTPS:
 
@@ -100,9 +106,10 @@ Verify the stack through Caddy HTTPS:
 curl -fsS "https://research.yourdomain.com/api/health"
 ```
 
-Verify Atlas Search & Vector Search indexes if not already created:
+Apply Cloudflare R2 production CORS and verify Atlas Search & Vector Search indexes:
 
 ```bash
+docker compose -f docker-compose.prod.yml exec api python scripts/configure_r2_cors.py
 docker compose -f docker-compose.prod.yml exec api python scripts/setup_indexes.py
 ```
 
