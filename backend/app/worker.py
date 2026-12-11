@@ -27,6 +27,8 @@ from app.services.ingest import (
     validate_pdf_magic_bytes,
 )
 from app.services.r2 import R2ServiceProtocol, get_r2_client
+from app.services.llm import LLMRouter
+from app.services.summaries import generate_source_summary
 
 logging.basicConfig(
     level=logging.INFO,
@@ -84,6 +86,7 @@ async def process_job(
     r2: R2ServiceProtocol | None = None,
     embedder: EmbedderProtocol | None = None,
     probe_fn: ProbeFn = probe_vector_index,
+    llm_router: LLMRouter | None = None,
     lease_seconds: int = 120,
 ) -> None:
     """Execute one ingestion job with batch checkpointing and guaranteed temp cleanup."""
@@ -238,6 +241,13 @@ async def process_job(
                     "index_warning": index_warning,
                 }
             },
+        )
+        await generate_source_summary(
+            source_id=source_id,
+            title=title,
+            db=db,
+            settings=settings,
+            llm_router=llm_router,
         )
         await db["jobs"].update_one(
             {"_id": job_id},
