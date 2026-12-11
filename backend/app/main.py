@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await close_mongo(application)
 
-    app = FastAPI(title="AI Research Workspace API", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="AI Research Workspace API", version="0.4.0", lifespan=lifespan)
 
     if settings is not None:
         app.dependency_overrides[get_settings] = lambda: cfg
@@ -67,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "service": "api",
-            "phase": 3,
+            "phase": 4,
             "mongo": "connected" if mongo_ready else "unconfigured",
             "chains": {
                 "research": [f"{e.provider}:{e.model}" for e in cfg.chain_research],
