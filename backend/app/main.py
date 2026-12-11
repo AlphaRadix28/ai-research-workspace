@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for the AI Research Workspace (Phase 5)."""
+"""FastAPI entrypoint for the AI Research Workspace (Phase 8)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,9 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.db import close_mongo, init_mongo
 from app.routes.notebooks import router as notebooks_router
+from app.routes.research import router as research_router
 from app.routes.sources import router as sources_router
+from app.routes.studio import router as studio_router
 from app.routes.uploads import router as uploads_router
 from app.schemas import ErrorResponse, WorkspaceError
 
@@ -28,7 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await close_mongo(application)
 
-    app = FastAPI(title="AI Research Workspace API", version="0.5.0", lifespan=lifespan)
+    app = FastAPI(title="AI Research Workspace API", version="0.8.0", lifespan=lifespan)
 
     if settings is not None:
         app.dependency_overrides[get_settings] = lambda: cfg
@@ -71,7 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "service": "api",
-            "phase": 5,
+            "phase": 8,
             "mongo": "connected" if mongo_ready else "unconfigured",
             "chains": {
                 "research": [f"{e.provider}:{e.model}" for e in cfg.chain_research],
@@ -83,6 +85,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notebooks_router)
     app.include_router(uploads_router)
     app.include_router(sources_router)
+    app.include_router(research_router)
+    app.include_router(studio_router)
     return app
 
 

@@ -98,6 +98,10 @@ export function App() {
   const [addSourceTab, setAddSourceTab] = useState<AddSourceTab>("files");
   const [addSourceDirectType, setAddSourceDirectType] =
     useState<DirectSourceType>("text");
+  const [prefillPrompt, setPrefillPrompt] = useState<{
+    id: number;
+    text: string;
+  } | null>(null);
 
   const [isNarrow, setIsNarrow] = useState<boolean>(() =>
     typeof window !== "undefined"
@@ -532,9 +536,23 @@ export function App() {
                 {activeTab === "sources" ? (
                   sourcesPaneNode(false)
                 ) : activeTab === "thread" ? (
-                  <ThreadPane selectedSourceCount={selectedSourceIds.length} />
+                  <ThreadPane
+                    token={profile.appToken}
+                    notebookId={activeNotebook?.id ?? null}
+                    selectedSourceIds={selectedSourceIds}
+                    prefillPrompt={prefillPrompt}
+                  />
                 ) : (
-                  <StudioPane />
+                  <StudioPane
+                    token={profile.appToken}
+                    notebookId={activeNotebook?.id ?? null}
+                    sources={sources}
+                    selectedSourceIds={selectedSourceIds}
+                    onAskInThread={(text) => {
+                      setPrefillPrompt({ id: Date.now(), text });
+                      setActiveTab("thread");
+                    }}
+                  />
                 )}
               </div>
             </div>
@@ -554,14 +572,26 @@ export function App() {
                 ) : null}
 
                 <ResizablePanel defaultSize={49} minSize={30}>
-                  <ThreadPane selectedSourceCount={selectedSourceIds.length} />
+                  <ThreadPane
+                    token={profile.appToken}
+                    notebookId={activeNotebook?.id ?? null}
+                    selectedSourceIds={selectedSourceIds}
+                    prefillPrompt={prefillPrompt}
+                  />
                 </ResizablePanel>
 
                 {!studioCollapsed ? (
                   <>
                     <ResizableHandle />
                     <ResizablePanel defaultSize={28} minSize={18} maxSize={42}>
-                      <StudioPane onCollapse={() => setStudioCollapsed(true)} />
+                      <StudioPane
+                        token={profile.appToken}
+                        notebookId={activeNotebook?.id ?? null}
+                        sources={sources}
+                        selectedSourceIds={selectedSourceIds}
+                        onAskInThread={(text) => setPrefillPrompt({ id: Date.now(), text })}
+                        onCollapse={() => setStudioCollapsed(true)}
+                      />
                     </ResizablePanel>
                   </>
                 ) : null}

@@ -77,6 +77,17 @@ def text_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+async def embed_query_vector(
+    query: str,
+    settings: Settings,
+    embedder: EmbedderProtocol | None = None,
+) -> Binary:
+    """Embed a single retrieval query into a float32 BinData vector."""
+    active_embedder = embedder or FastEmbedder(settings.embed_model)
+    vec = await asyncio.to_thread(active_embedder.embed_query, query)
+    return pack_vector(vec)
+
+
 async def embed_texts_with_cache(
     texts: list[str],
     db: Any,

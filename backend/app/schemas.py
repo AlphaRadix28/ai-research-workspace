@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ErrorCode = Literal[
     "unauthorized",
@@ -226,3 +226,154 @@ class SourceListOut(BaseModel):
     """List response for notebook sources."""
 
     sources: list[SourceOut]
+
+
+ResearchMode = Literal["research", "optimised"]
+
+
+class TraceStep(BaseModel):
+    """Execution trace item streamed over SSE and stored on assistant messages."""
+
+    step: str
+    status: Literal["start", "ok", "warn", "error"]
+    ms: int | None = None
+    detail: str | None = None
+
+
+class PlanPayload(BaseModel):
+    """Optional query plan supplied to POST /notebooks/{id}/research or returned by /plan."""
+
+    queries: list[str] = Field(default_factory=list, max_length=3)
+    sources: list[str] = Field(default_factory=list)
+
+
+class PlanRequest(BaseModel):
+    """Request body for POST /notebooks/{id}/plan."""
+
+    question: str = Field(min_length=1, max_length=4000)
+    toggles: list[str] = Field(default_factory=list)
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _strip_question(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class ResearchRequest(BaseModel):
+    """Request body for POST /notebooks/{id}/research."""
+
+    question: str = Field(min_length=1, max_length=4000)
+    mode: ResearchMode = "research"
+    source_ids: list[str] = Field(default_factory=list)
+    toggles: list[str] = Field(default_factory=list)
+    plan: PlanPayload | None = None
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _strip_question(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class MessageOut(BaseModel):
+    """Serialized conversation turn returned by GET /notebooks/{id}/messages."""
+
+    id: str
+    notebook_id: str
+    role: Literal["user", "assistant"]
+    mode: str | None = None
+    content: str
+    citations: list[Citation] = Field(default_factory=list)
+    trace: list[TraceStep] = Field(default_factory=list)
+    plan: PlanPayload | None = None
+    model: str | None = None
+    created_at: datetime
+
+
+class MessageListOut(BaseModel):
+    """List response for notebook chat messages."""
+
+    messages: list[MessageOut]
+
+
+ReportKind = Literal["briefing", "study_guide", "faq"]
+StudioOutputType = Literal[
+    "mindmap",
+    "report",
+    "flashcards",
+    "quiz",
+    "table",
+    "timeline",
+    "slides",
+    "audio",
+]
+
+
+class PageRangeSpec(BaseModel):
+    """Numeric unit range scope [{source_id, from, to}] for paginated sources."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    source_id: str = Field(min_length=1)
+    from_unit: int = Field(alias="from", ge=1)
+    to_unit: int = Field(alias="to", ge=1)
+
+    @model_validator(mode="after")
+    def _validate_bounds(self) -> "PageRangeSpec":
+        if self.to_unit < self.from_unit:
+            raise ValueError("'to' must be greater than or equal to 'from'.")
+        return self
+
+
+class StudioRequest(BaseModel):
+    """Request body for POST /notebooks/{id}/studio/{type}."""
+
+    source_ids: list[str] = Field(default_factory=list)
+    page_ranges: list[PageRangeSpec] = Field(default_factory=list)
+    instruction: str | None = Field(default=None, max_length=1000)
+    report_kind: ReportKind | None = None
+
+    @field_validator("instruction", mode="before")
+    @classmethod
+    def _clean_instruction(cls, value: object) -> object:
+        if isinstance(value, str):
+            trimmed = value.strip()
+            return trimmed if trimmed else None
+        return value
+
+
+class MindMapNode(BaseModel):
+    """Single node inside an interactive Mind Map tree."""
+
+    id: str = Field(min_length=1, max_length=64)
+    parent_id: str | None = None
+    label: str = Field(min_length=1, max_length=140)
+    summary: str = Field(min_length=1, max_length=800)
+    citations: list[str] = Field(default_factory=list)
+
+
+class MindMapPayload(BaseModel):
+    """Validated hierarchical Mind Map data."""
+
+    nodes: list[MindMapNode] = Field(min_length=1, max_length=60)
+
+
+class ArtifactOut(BaseModel):
+    """Persisted Studio output artifact."""
+
+    id: str
+    notebook_id: str
+    type: str
+    cache_key: str
+    data: dict[str, Any]
+    citations: list[Citation] = Field(default_factory=list)
+    created_at: datetime
+
+
+class ArtifactListOut(BaseModel):
+    """List response for GET /notebooks/{id}/artifacts."""
+
+    artifacts: list[ArtifactOut]

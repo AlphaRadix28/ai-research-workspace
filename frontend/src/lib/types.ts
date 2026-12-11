@@ -88,3 +88,68 @@ export interface HealthPayload {
     studio?: string[];
   };
 }
+
+export type ResearchMode = "research" | "optimised";
+export type ToggleSource = "web" | "hn" | "se" | "arxiv" | "reddit";
+
+export interface Citation {
+  sid: string;
+  source_type: string;
+  title: string;
+  url?: string | null;
+  locator: Record<string, unknown>;
+  text: string;
+}
+
+export interface TraceStep {
+  step: string;
+  status: "start" | "ok" | "warn" | "error";
+  ms?: number;
+  detail?: string;
+}
+
+export interface PlanPayload {
+  queries: string[];
+  sources: string[];
+}
+
+export interface ChatMessage {
+  id: string;
+  notebook_id: string;
+  role: "user" | "assistant";
+  mode?: ResearchMode | null;
+  content: string;
+  citations: Citation[];
+  trace: TraceStep[];
+  plan?: PlanPayload | null;
+  model?: string | null;
+  created_at: string;
+}
+
+export interface PageRangeSpec {
+  source_id: string;
+  from: number;
+  to: number;
+}
+
+export interface MindMapNodeData {
+  id: string;
+  parent_id: string | null;
+  label: string;
+  summary: string;
+  citations: string[];
+}
+
+export interface MindMapArtifactData {
+  nodes: MindMapNodeData[];
+}
+
+export interface StudioArtifact {
+  id: string;
+  notebook_id: string;
+  type: string;
+  cache_key: string;
+  data: MindMapArtifactData;
+  citations: Citation[];
+  created_at: string;
+}
