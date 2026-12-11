@@ -278,6 +278,16 @@ class ResearchRequest(BaseModel):
         return value
 
 
+class ConsensusPayload(BaseModel):
+    """Structured community & multi-source consensus card (zero invented upvotes)."""
+
+    verdict: str = Field(min_length=1, max_length=600)
+    pros: list[str] = Field(default_factory=list, max_length=6)
+    cons: list[str] = Field(default_factory=list, max_length=6)
+    links: list[str] = Field(default_factory=list, max_length=12)
+    item_count: int = Field(ge=0, default=0)
+
+
 class MessageOut(BaseModel):
     """Serialized conversation turn returned by GET /notebooks/{id}/messages."""
 
@@ -289,6 +299,7 @@ class MessageOut(BaseModel):
     citations: list[Citation] = Field(default_factory=list)
     trace: list[TraceStep] = Field(default_factory=list)
     plan: PlanPayload | None = None
+    consensus: ConsensusPayload | None = None
     model: str | None = None
     created_at: datetime
 
@@ -306,6 +317,7 @@ StudioOutputType = Literal[
     "flashcards",
     "quiz",
     "table",
+    "disagreement",
     "timeline",
     "slides",
     "audio",
@@ -377,3 +389,112 @@ class ArtifactListOut(BaseModel):
     """List response for GET /notebooks/{id}/artifacts."""
 
     artifacts: list[ArtifactOut]
+
+
+class ReportPayload(BaseModel):
+    """Structured cited Markdown report (briefing | study_guide | faq)."""
+
+    title: str = Field(min_length=1, max_length=200)
+    markdown: str = Field(min_length=1)
+
+
+class FlashcardItem(BaseModel):
+    """Single active-recall study flashcard."""
+
+    front: str = Field(min_length=1, max_length=400)
+    back: str = Field(min_length=1, max_length=1200)
+    citation: str = ""
+
+
+class FlashcardsPayload(BaseModel):
+    """Flashcard deck saved on Studio artifacts."""
+
+    cards: list[FlashcardItem] = Field(min_length=1, max_length=30)
+
+
+class QuizQuestion(BaseModel):
+    """4-option multiple choice quiz item with cited explanation."""
+
+    question: str = Field(min_length=1, max_length=500)
+    options: list[str] = Field(min_length=4, max_length=4)
+    answer_index: int = Field(ge=0, le=3)
+    explanation: str = Field(min_length=1, max_length=1000)
+    citation: str = ""
+
+
+class QuizPayload(BaseModel):
+    """Quiz saved on Studio artifacts."""
+
+    questions: list[QuizQuestion] = Field(min_length=1, max_length=20)
+
+
+class TableRowItem(BaseModel):
+    """Single row inside a structured comparison/extraction Data Table."""
+
+    cells: list[str] = Field(default_factory=list)
+    citations: list[str] = Field(default_factory=list)
+
+
+class TablePayload(BaseModel):
+    """Structured Data Table saved on Studio artifacts."""
+
+    columns: list[str] = Field(min_length=2, max_length=10)
+    rows: list[TableRowItem] = Field(min_length=1, max_length=50)
+
+
+class DisagreementItem(BaseModel):
+    """Single claim disagreement comparison across two evidence sides."""
+
+    claim: str = Field(min_length=1, max_length=400)
+    side_a: str = Field(min_length=1, max_length=600)
+    cites_a: list[str] = Field(default_factory=list)
+    side_b: str = Field(min_length=1, max_length=600)
+    cites_b: list[str] = Field(default_factory=list)
+
+
+class DisagreementPayload(BaseModel):
+    """Structured cross-source Disagreement Finder artifact."""
+
+    items: list[DisagreementItem] = Field(min_length=1, max_length=25)
+
+
+class TimelineEventItem(BaseModel):
+    """Single chronological event item with citation."""
+
+    date: str = Field(min_length=1, max_length=80)
+    event: str = Field(min_length=1, max_length=600)
+    citation: str = ""
+
+
+class TimelinePayload(BaseModel):
+    """Chronological Timeline artifact."""
+
+    events: list[TimelineEventItem] = Field(min_length=1, max_length=40)
+
+
+class AudioDialogueTurn(BaseModel):
+    """Single turn in a two-host (A | B) Audio Overview script."""
+
+    speaker: Literal["A", "B"]
+    text: str = Field(min_length=1, max_length=1200)
+
+
+class AudioPayload(BaseModel):
+    """Two-host Audio Overview script played via browser speechSynthesis."""
+
+    turns: list[AudioDialogueTurn] = Field(min_length=2, max_length=40)
+
+
+class SlideItem(BaseModel):
+    """Single presentation slide with speaker notes and citations."""
+
+    title: str = Field(min_length=1, max_length=180)
+    bullets: list[str] = Field(min_length=1, max_length=8)
+    notes: str = ""
+    citations: list[str] = Field(default_factory=list)
+
+
+class SlidesPayload(BaseModel):
+    """Presentation Slide Deck artifact (exportable to .pptx)."""
+
+    slides: list[SlideItem] = Field(min_length=1, max_length=25)

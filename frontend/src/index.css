@@ -87,3 +87,49 @@ dialog::backdrop {
     background: var(--scrollbar-track);
   }
 }
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  aside,
+  header,
+  nav,
+  dialog,
+  button,
+  [role="tablist"],
+  [data-no-print="true"] {
+    display: none !important;
+  }
+
+  article,
+  section,
+  table,
+  pre {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #cccccc !important;
+    box-shadow: none !important;
+  }
+
+  * {
+    print-color-adjust: exact;
+  }
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(10, 10, 9, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

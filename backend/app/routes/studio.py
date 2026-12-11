@@ -24,6 +24,16 @@ from app.services.llm import LLMRouter
 from app.services.mindmap import generate_mindmap_payload
 from app.services.retrieval import RerankerProtocol
 from app.services.studio_context import build_studio_context, prepare_studio_scope
+from app.services.study_studio import (
+    generate_audio_payload,
+    generate_disagreement_payload,
+    generate_flashcards_payload,
+    generate_quiz_payload,
+    generate_report_payload,
+    generate_slides_payload,
+    generate_table_payload,
+    generate_timeline_payload,
+)
 
 router = APIRouter(prefix="/notebooks/{notebook_id}", tags=["studio"])
 
@@ -74,6 +84,19 @@ async def list_artifacts(
     return ArtifactListOut(artifacts=[_doc_to_artifact(d) for d in docs])
 
 
+_SUPPORTED_STUDIO_TYPES = {
+    "mindmap",
+    "report",
+    "flashcards",
+    "quiz",
+    "table",
+    "disagreement",
+    "timeline",
+    "slides",
+    "audio",
+}
+
+
 @router.post("/studio/{studio_type}", response_model=ArtifactOut)
 async def generate_studio_artifact(
     notebook_id: str,
@@ -90,11 +113,11 @@ async def generate_studio_artifact(
     if notebook is None:
         raise WorkspaceError(404, "not_found", f"Notebook '{notebook_id}' not found.")
 
-    if studio_type != "mindmap":
+    if studio_type not in _SUPPORTED_STUDIO_TYPES:
         raise WorkspaceError(
             400,
             "bad_input",
-            f"Studio output '{studio_type}' unlocks in Phases 11–13.",
+            f"Studio output '{studio_type}' unlocks in Phase 13.",
         )
 
     # Check deterministic cache before invoking reranker or LLM
@@ -124,18 +147,69 @@ async def generate_studio_artifact(
         report_kind=payload.report_kind,
         reranker=reranker,
     )
-    mindmap_data = await generate_mindmap_payload(
-        context=context,
-        instruction=payload.instruction,
-        llm_router=llm_router,
-    )
+
+    if studio_type == "mindmap":
+        output_model = await generate_mindmap_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "report":
+        output_model = await generate_report_payload(
+            context=context,
+            report_kind=payload.report_kind,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "flashcards":
+        output_model = await generate_flashcards_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "quiz":
+        output_model = await generate_quiz_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "disagreement":
+        output_model = await generate_disagreement_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "timeline":
+        output_model = await generate_timeline_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "audio":
+        output_model = await generate_audio_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    elif studio_type == "slides":
+        output_model = await generate_slides_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
+    else:
+        output_model = await generate_table_payload(
+            context=context,
+            instruction=payload.instruction,
+            llm_router=llm_router,
+        )
 
     doc = {
         "_id": str(uuid4()),
         "notebook_id": notebook_id,
         "type": studio_type,
         "cache_key": context.cache_key,
-        "data": mindmap_data.model_dump(),
+        "data": output_model.model_dump(),
         "citations": [c.model_dump() for c in context.citations],
         "created_at": utc_now(),
     }

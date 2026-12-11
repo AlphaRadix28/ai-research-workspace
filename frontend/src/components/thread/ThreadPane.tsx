@@ -8,26 +8,43 @@ import {
 import {
   AlertTriangle,
   ArrowUp,
+  BookCopy,
+  BookmarkPlus,
+  Check,
   ChevronDown,
   ChevronRight,
   Cpu,
+  ExternalLink,
+  FileCode2,
   ListChecks,
   Loader2,
   Plus,
+  Printer,
+  Scale,
   SlidersHorizontal,
   Square,
   Terminal,
   X,
 } from "lucide-react";
-import { ApiClientError, fetchMessages, planResearch, streamResearch } from "@/lib/api";
+import {
+  ApiClientError,
+  createDirectSource,
+  fetchMessages,
+  planResearch,
+  streamResearch,
+} from "@/lib/api";
+import { exportCitationsBibtex, exportMarkdown } from "@/lib/exports";
 import type {
   ChatMessage,
   Citation,
+  ConsensusPayload,
   PlanPayload,
   ResearchMode,
+  SourceItem,
   ToggleSource,
   TraceStep,
 } from "@/lib/types";
+import type { ActiveStudioTool } from "@/components/studio/StudioPane";
 import { CitationDrawer, formatLocatorLabel } from "./CitationDrawer";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 
@@ -39,11 +56,89 @@ const LIVE_TOGGLE_OPTIONS: Array<{ id: ToggleSource; label: string }> = [
   { id: "reddit", label: "Reddit" },
 ];
 
+const SLASH_COMMANDS: Array<{
+  command: string;
+  tool: ActiveStudioTool;
+  description: string;
+}> = [
+  { command: "/mindmap", tool: "mindmap", description: "Interactive Mind Map" },
+  { command: "/report", tool: "report", description: "Synthesized Report" },
+  { command: "/compare", tool: "disagreement", description: "Cross-Source Disagreements" },
+  { command: "/quiz", tool: "quiz", description: "4-Option Quiz" },
+  { command: "/timeline", tool: "timeline", description: "Chronological Timeline" },
+  { command: "/audio", tool: "audio", description: "2-Host Audio Overview" },
+  { command: "/slides", tool: "slides", description: "Slide Deck (.pptx)" },
+];
+
 interface ThreadPaneProps {
   token: string;
   notebookId: string | null;
   selectedSourceIds: string[];
   prefillPrompt?: { id: number; text: string } | null;
+  onSourceSaved?: (source: SourceItem) => void;
+  onRunStudioSlash?: (tool: ActiveStudioTool, instruction?: string) => void;
+}
+
+function ConsensusCard({ consensus }: { consensus: ConsensusPayload | null | undefined }) {
+  if (!consensus) return null;
+  return (
+    <div className="mt-3 rounded-xl border border-[#2f2e29] bg-[#1b1a17] p-3">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#ecebe6]">
+          <Scale className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+          Consensus Synthesis
+        </span>
+        <span className="rounded bg-[#141413] px-1.5 py-0.5 font-mono text-[10px] text-[#9c998f]">
+          {consensus.item_count} {consensus.item_count === 1 ? "item" : "items"}
+        </span>
+      </div>
+      <p className="text-xs leading-relaxed text-[#ecebe6]">{consensus.verdict}</p>
+      {consensus.pros.length > 0 || consensus.cons.length > 0 ? (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {consensus.pros.length > 0 ? (
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#58b88a]">
+                Pros / Agreement
+              </p>
+              <ul className="mt-1 space-y-0.5 text-[11px] text-[#c8c5bc]">
+                {consensus.pros.map((p, idx) => (
+                  <li key={idx}>• {p}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {consensus.cons.length > 0 ? (
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
+                Cons / Caveats
+              </p>
+              <ul className="mt-1 space-y-0.5 text-[11px] text-[#c8c5bc]">
+                {consensus.cons.map((con, idx) => (
+                  <li key={idx}>• {con}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {consensus.links.length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {consensus.links.slice(0, 4).map((href) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded border border-[#2f2e29] bg-[#141413] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+            >
+              <span className="max-w-[180px] truncate">{href}</span>
+              <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function TracePanel({
@@ -166,6 +261,8 @@ export function ThreadPane({
   notebookId,
   selectedSourceIds,
   prefillPrompt,
+  onSourceSaved,
+  onRunStudioSlash,
 }: ThreadPaneProps) {
   const [mode, setMode] = useState<ResearchMode>("research");
   const [toggles, setToggles] = useState<ToggleSource[]>([]);
@@ -186,16 +283,42 @@ export function ThreadPane({
   const [streamCitations, setStreamCitations] = useState<Citation[]>([]);
   const [streamTrace, setStreamTrace] = useState<TraceStep[]>([]);
   const [streamPlan, setStreamPlan] = useState<PlanPayload | null>(null);
+  const [streamConsensus, setStreamConsensus] = useState<ConsensusPayload | null>(null);
   const [streamModel, setStreamModel] = useState<string | null>(null);
   const [streamError, setStreamError] = useState<{
     message: string;
     retryAfter?: number;
   } | null>(null);
 
+  const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
+  const [savedNoteIds, setSavedNoteIds] = useState<Record<string, boolean>>({});
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleSaveAsNote = async (msg: ChatMessage) => {
+    if (!notebookId || !token || savingNoteId || savedNoteIds[msg.id]) return;
+    setSavingNoteId(msg.id);
+    try {
+      const firstLine = msg.content
+        .split("\n")
+        .map((line) => line.replace(/^#+\s*/, "").trim())
+        .find((line) => line.length > 0);
+      const title = firstLine ? firstLine.slice(0, 64) : "Saved note";
+      const created = await createDirectSource(token, notebookId, {
+        type: "note",
+        title,
+        content: msg.content,
+      });
+      setSavedNoteIds((prev) => ({ ...prev, [msg.id]: true }));
+      onSourceSaved?.(created);
+    } catch {
+      // Errors surface silently without disrupting message reading
+    } finally {
+      setSavingNoteId(null);
+    }
+  };
 
   useEffect(() => {
     if (!prefillPrompt?.text) return;
@@ -238,6 +361,7 @@ export function ThreadPane({
     setStreamCitations([]);
     setStreamTrace([]);
     setStreamPlan(null);
+    setStreamConsensus(null);
     setStreamModel(null);
     setStreamError(null);
 
@@ -292,6 +416,17 @@ export function ThreadPane({
     const trimmed = (explicitPlan ? explicitPlan.question : question).trim();
     if (!trimmed || !notebookId || !token || streaming) return;
 
+    if (!explicitPlan && trimmed.startsWith("/") && onRunStudioSlash) {
+      const [cmdRaw, ...rest] = trimmed.split(/\s+/);
+      const match = SLASH_COMMANDS.find((s) => s.command === cmdRaw.toLowerCase());
+      if (match) {
+        setQuestion("");
+        setDraftPlan(null);
+        onRunStudioSlash(match.tool, rest.join(" ") || undefined);
+        return;
+      }
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -307,6 +442,7 @@ export function ThreadPane({
     setStreamCitations([]);
     setStreamTrace([]);
     setStreamPlan(explicitPlan?.plan ?? null);
+    setStreamConsensus(null);
     setStreamModel(null);
     setStreamError(null);
 
@@ -330,6 +466,8 @@ export function ThreadPane({
             setStreamPlan(ev.data);
           } else if (ev.event === "sources") {
             setStreamCitations(ev.data);
+          } else if (ev.event === "consensus") {
+            setStreamConsensus(ev.data);
           } else if (ev.event === "token") {
             setStreamContent((prev) => prev + ev.data.text);
           } else if (ev.event === "done") {
@@ -352,6 +490,7 @@ export function ThreadPane({
         setStreamCitations([]);
         setStreamTrace([]);
         setStreamPlan(null);
+        setStreamConsensus(null);
         setStreamModel(null);
       }
     } catch (err) {
@@ -506,6 +645,8 @@ export function ThreadPane({
                     onSelectCitation={setActiveCitation}
                   />
 
+                  <ConsensusCard consensus={msg.consensus} />
+
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#2f2e29] pt-2.5">
                     <div className="flex flex-wrap gap-1.5">
                       {msg.citations.map((cit) => (
@@ -527,6 +668,60 @@ export function ThreadPane({
                         {msg.model}
                       </span>
                     ) : null}
+                  </div>
+
+                  <div
+                    data-no-print="true"
+                    className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#2f2e29]/60 pt-2"
+                  >
+                    <button
+                      type="button"
+                      disabled={savingNoteId === msg.id || savedNoteIds[msg.id]}
+                      onClick={() => void handleSaveAsNote(msg)}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6] disabled:opacity-65"
+                    >
+                      {savedNoteIds[msg.id] ? (
+                        <Check className="h-3 w-3 text-[#58b88a]" aria-hidden="true" />
+                      ) : savingNoteId === msg.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <BookmarkPlus className="h-3 w-3 text-[#d97757]" aria-hidden="true" />
+                      )}
+                      {savedNoteIds[msg.id] ? "Saved as note" : "Save answer as note"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportMarkdown(`answer-${msg.id.slice(0, 8)}.md`, msg.content)
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                    >
+                      <FileCode2 className="h-3 w-3" aria-hidden="true" />
+                      .md
+                    </button>
+                    {msg.citations.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportCitationsBibtex(
+                            `refs-${msg.id.slice(0, 8)}.bib`,
+                            msg.citations,
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                      >
+                        <BookCopy className="h-3 w-3" aria-hidden="true" />
+                        BibTeX
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] bg-[#1f1e1b] px-2 py-0.5 font-mono text-[10px] text-[#c8c5bc] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6]"
+                    >
+                      <Printer className="h-3 w-3" aria-hidden="true" />
+                      PDF
+                    </button>
                   </div>
                 </article>
               ),
@@ -556,6 +751,8 @@ export function ThreadPane({
                       Retrieving sources and generating answer…
                     </p>
                   ) : null}
+
+                  <ConsensusCard consensus={streamConsensus} />
 
                   {streamError ? (
                     <div
@@ -727,6 +924,26 @@ export function ThreadPane({
         ) : null}
 
         <div className="mx-auto max-w-3xl rounded-2xl border border-[#383630] bg-[#141413] p-3 shadow-lg">
+          {question.trim().startsWith("/") && onRunStudioSlash ? (
+            <div className="mb-2 flex flex-wrap gap-1.5 border-b border-[#2f2e29] pb-2">
+              {SLASH_COMMANDS.filter((item) =>
+                item.command.startsWith(question.trim().split(/\s+/)[0].toLowerCase()),
+              ).map((item) => (
+                <button
+                  key={item.command}
+                  type="button"
+                  onClick={() => {
+                    setQuestion("");
+                    onRunStudioSlash(item.tool);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#d97757]/50 bg-[#d97757]/10 px-2 py-0.5 font-mono text-[10px] text-[#d97757] hover:bg-[#d97757]/20"
+                >
+                  <span>{item.command}</span>
+                  <span className="text-[#c8c5bc]">· {item.description}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] text-[#9c998f]">
               <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />

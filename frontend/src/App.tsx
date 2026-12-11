@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
+  Command,
   Menu,
   PanelLeftOpen,
   PanelRightOpen,
@@ -11,6 +12,10 @@ import {
   type NotebooksLoadState,
 } from "@/components/layout/AppSidebar";
 import {
+  CommandPaletteDialog,
+  type PaletteAction,
+} from "@/components/layout/CommandPaletteDialog";
+import {
   SettingsDialog,
   type HealthInfo,
   type WorkspaceProfile,
@@ -20,7 +25,11 @@ import {
   type AddSourceTab,
 } from "@/components/sources/AddSourceDialog";
 import { SourcesPane } from "@/components/sources/SourcesPane";
-import { StudioPane } from "@/components/studio/StudioPane";
+import {
+  StudioPane,
+  type ActiveStudioTool,
+  type ExternalStudioCommand,
+} from "@/components/studio/StudioPane";
 import { ThreadPane } from "@/components/thread/ThreadPane";
 import {
   ResizableHandle,
@@ -36,6 +45,7 @@ import {
   fetchHealth,
   fetchNotebooks,
   fetchSources,
+  isDemoMode,
   retrySource,
 } from "@/lib/api";
 import type { DirectSourceType, Notebook, SourceItem } from "@/lib/types";
@@ -71,8 +81,10 @@ function loadSavedProfile(): WorkspaceProfile {
 }
 
 export function App() {
+  const [demoMode, setDemoMode] = useState<boolean>(isDemoMode);
   const [health, setHealth] = useState<HealthInfo>({ status: "checking" });
   const [profile, setProfile] = useState<WorkspaceProfile>(loadSavedProfile);
+  const authToken = demoMode ? "demo-offline-token" : profile.appToken;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sourcesCollapsed, setSourcesCollapsed] = useState(false);
@@ -102,6 +114,8 @@ export function App() {
     id: number;
     text: string;
   } | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [studioCommand, setStudioCommand] = useState<ExternalStudioCommand | null>(null);
 
   const [isNarrow, setIsNarrow] = useState<boolean>(() =>
     typeof window !== "undefined"
@@ -135,7 +149,7 @@ export function App() {
 
   const loadNotebooks = useCallback(
     async (signal?: AbortSignal) => {
-      if (!profile.appToken) {
+      if (!authToken) {
         setNotebooks([]);
         setActiveNotebookId(null);
         setNotebooksState({
@@ -147,7 +161,7 @@ export function App() {
 
       setNotebooksState({ status: "loading" });
       try {
-        const items = await fetchNotebooks(profile.appToken, signal);
+        const items = await fetchNotebooks(authToken, signal);
         setNotebooks(items);
         setActiveNotebookId((prev) =>
           prev && items.some((item) => item.id === prev)
@@ -174,18 +188,18 @@ export function App() {
         });
       }
     },
-    [profile.appToken],
+    [authToken],
   );
 
   const loadSources = useCallback(
     async (notebookId: string, silent = false, signal?: AbortSignal) => {
-      if (!profile.appToken) return;
+      if (!authToken) return;
       if (!silent) {
         setSourcesLoading(true);
         setSourcesError(null);
       }
       try {
-        const items = await fetchSources(profile.appToken, notebookId, signal);
+        const items = await fetchSources(authToken, notebookId, signal);
         setSources(items);
         setSelectedSourceIds((prev) => {
           if (!silent && prev.length === 0) {
@@ -209,7 +223,7 @@ export function App() {
         }
       }
     },
-    [profile.appToken],
+    [authToken],
   );
 
   useEffect(() => {
@@ -225,7 +239,7 @@ export function App() {
   }, [loadNotebooks]);
 
   useEffect(() => {
-    if (!activeNotebook?.id || !profile.appToken) {
+    if (!activeNotebook?.id || !authToken) {
       setSources([]);
       setSelectedSourceIds([]);
       setSourcesError(null);
@@ -235,7 +249,7 @@ export function App() {
     setSelectedSourceIds([]);
     void loadSources(activeNotebook.id, false, controller.signal);
     return () => controller.abort();
-  }, [activeNotebook?.id, profile.appToken, loadSources]);
+  }, [activeNotebook?.id, authToken, loadSources]);
 
   // 3-second polling while any source is queued, processing, or indexing
   const hasInFlightSources = sources.some(
@@ -246,14 +260,14 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!activeNotebook?.id || !profile.appToken || !hasInFlightSources) {
+    if (!activeNotebook?.id || !authToken || !hasInFlightSources || demoMode) {
       return;
     }
     const timer = window.setInterval(() => {
       void loadSources(activeNotebook.id, true);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [activeNotebook?.id, profile.appToken, hasInFlightSources, loadSources]);
+  }, [activeNotebook?.id, authToken, hasInFlightSources, demoMode, loadSources]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 899px)");
@@ -280,6 +294,9 @@ export function App() {
         e.preventDefault();
         setSettingsSection("general");
         setSettingsOpen(true);
+      } else if (e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -295,21 +312,35 @@ export function App() {
     }
   };
 
+  const toggleDemoMode = () => {
+    const next = !demoMode;
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (next) {
+        url.searchParams.set("demo", "1");
+      } else {
+        url.searchParams.delete("demo");
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+    setDemoMode(next);
+  };
+
   const handleCreateNotebook = async (title: string) => {
-    if (!profile.appToken) {
+    if (!authToken) {
       setSettingsSection("general");
       setSettingsOpen(true);
       throw new Error("Set APP_TOKEN in Settings first.");
     }
-    const created = await createNotebook(profile.appToken, title);
+    const created = await createNotebook(authToken, title);
     setNotebooks((prev) => [created, ...prev]);
     setActiveNotebookId(created.id);
     setNotebooksState({ status: "ready" });
   };
 
   const handleDeleteNotebook = async (notebookId: string) => {
-    if (!profile.appToken) return;
-    await deleteNotebook(profile.appToken, notebookId);
+    if (!authToken) return;
+    await deleteNotebook(authToken, notebookId);
     setNotebooks((prev) => {
       const remaining = prev.filter((nb) => nb.id !== notebookId);
       setActiveNotebookId((curr) =>
@@ -340,17 +371,107 @@ export function App() {
   };
 
   const handleDeleteSource = async (sourceId: string) => {
-    if (!profile.appToken) return;
-    await deleteSource(profile.appToken, sourceId);
+    if (!authToken) return;
+    await deleteSource(authToken, sourceId);
     setSources((prev) => prev.filter((s) => s.id !== sourceId));
     setSelectedSourceIds((prev) => prev.filter((id) => id !== sourceId));
   };
 
   const handleRetrySource = async (sourceId: string) => {
-    if (!profile.appToken) return;
-    const updated = await retrySource(profile.appToken, sourceId);
+    if (!authToken) return;
+    const updated = await retrySource(authToken, sourceId);
     setSources((prev) => prev.map((s) => (s.id === sourceId ? updated : s)));
   };
+
+  const triggerStudioCommand = (tool: ActiveStudioTool, instructionText?: string) => {
+    setStudioCollapsed(false);
+    if (isNarrow) {
+      setActiveTab("studio");
+    }
+    setStudioCommand({ id: Date.now(), tool, instruction: instructionText });
+  };
+
+  const paletteActions: PaletteAction[] = [
+    {
+      id: "cmd-mindmap",
+      label: "Generate Mind Map (/mindmap)",
+      group: "Studio",
+      hint: "/mindmap",
+      run: () => triggerStudioCommand("mindmap"),
+    },
+    {
+      id: "cmd-report",
+      label: "Generate Briefing Report (/report)",
+      group: "Studio",
+      hint: "/report",
+      run: () => triggerStudioCommand("report"),
+    },
+    {
+      id: "cmd-quiz",
+      label: "Generate Quiz (/quiz)",
+      group: "Studio",
+      hint: "/quiz",
+      run: () => triggerStudioCommand("quiz"),
+    },
+    {
+      id: "cmd-compare",
+      label: "Find Disagreements (/compare)",
+      group: "Studio",
+      hint: "/compare",
+      run: () => triggerStudioCommand("disagreement"),
+    },
+    {
+      id: "cmd-timeline",
+      label: "Generate Timeline (/timeline)",
+      group: "Studio",
+      hint: "/timeline",
+      run: () => triggerStudioCommand("timeline"),
+    },
+    {
+      id: "cmd-audio",
+      label: "Generate Audio Overview (/audio)",
+      group: "Studio",
+      hint: "/audio",
+      run: () => triggerStudioCommand("audio"),
+    },
+    {
+      id: "cmd-slides",
+      label: "Generate Slide Deck (/slides)",
+      group: "Studio",
+      hint: "/slides",
+      run: () => triggerStudioCommand("slides"),
+    },
+    {
+      id: "cmd-add-source",
+      label: "Add Sources or Upload Files",
+      group: "Workspace",
+      run: () => {
+        setAddSourceTab("files");
+        setAddSourceOpen(true);
+      },
+    },
+    {
+      id: "cmd-demo",
+      label: demoMode ? "Exit Offline Demo Mode" : "Switch to Offline Demo Mode (?demo=1)",
+      group: "Workspace",
+      run: toggleDemoMode,
+    },
+    {
+      id: "cmd-settings",
+      label: "Open Workspace Settings",
+      group: "Workspace",
+      hint: "⌘,",
+      run: () => openSettings("general"),
+    },
+    ...notebooks.map((nb) => ({
+      id: `nb-${nb.id}`,
+      label: `Open notebook: ${nb.title}`,
+      group: "Notebooks",
+      run: () => {
+        setActiveNotebookId(nb.id);
+      },
+    })),
+  ];
 
   const openSettings = (section: "general" | "models" | "shortcuts" = "general") => {
     setSettingsSection(section);
@@ -414,6 +535,8 @@ export function App() {
           onRefreshHealth={() => void checkHealth()}
           mobileOpen={isNarrow && mobileSidebarOpen}
           onCloseMobile={() => setMobileSidebarOpen(false)}
+          demoMode={demoMode}
+          onToggleDemoMode={toggleDemoMode}
         />
       ) : null}
 
@@ -434,6 +557,16 @@ export function App() {
             <h1 className="truncate text-sm font-semibold tracking-tight text-[#ecebe6]">
               {activeNotebook?.title ?? "No Notebook Selected"}
             </h1>
+            {demoMode ? (
+              <button
+                type="button"
+                onClick={toggleDemoMode}
+                title="Click to exit Offline Demo Mode"
+                className="shrink-0 rounded-full border border-[#d97757]/60 bg-[#d97757]/15 px-2 py-0.5 font-mono text-[10px] text-[#d97757] hover:bg-[#d97757]/25"
+              >
+                Offline Demo (?demo=1) · Exit
+              </button>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2">
@@ -481,6 +614,16 @@ export function App() {
                 <span className="text-rose-300">API offline</span>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
+              className="hidden items-center gap-1 rounded-lg border border-[#383630] bg-[#1f1e1b] px-2 py-1 font-mono text-[10px] text-[#9c998f] transition-colors hover:border-[#d97757]/60 hover:text-[#ecebe6] sm:inline-flex"
+            >
+              <Command className="h-3 w-3" aria-hidden="true" />
+              <span>K</span>
+            </button>
 
             <button
               type="button"
@@ -537,17 +680,20 @@ export function App() {
                   sourcesPaneNode(false)
                 ) : activeTab === "thread" ? (
                   <ThreadPane
-                    token={profile.appToken}
+                    token={authToken}
                     notebookId={activeNotebook?.id ?? null}
                     selectedSourceIds={selectedSourceIds}
                     prefillPrompt={prefillPrompt}
+                    onSourceSaved={(src) => handleSourcesAdded([src])}
+                    onRunStudioSlash={triggerStudioCommand}
                   />
                 ) : (
                   <StudioPane
-                    token={profile.appToken}
+                    token={authToken}
                     notebookId={activeNotebook?.id ?? null}
                     sources={sources}
                     selectedSourceIds={selectedSourceIds}
+                    externalCommand={studioCommand}
                     onAskInThread={(text) => {
                       setPrefillPrompt({ id: Date.now(), text });
                       setActiveTab("thread");
@@ -573,10 +719,12 @@ export function App() {
 
                 <ResizablePanel defaultSize={49} minSize={30}>
                   <ThreadPane
-                    token={profile.appToken}
+                    token={authToken}
                     notebookId={activeNotebook?.id ?? null}
                     selectedSourceIds={selectedSourceIds}
                     prefillPrompt={prefillPrompt}
+                    onSourceSaved={(src) => handleSourcesAdded([src])}
+                    onRunStudioSlash={triggerStudioCommand}
                   />
                 </ResizablePanel>
 
@@ -585,10 +733,11 @@ export function App() {
                     <ResizableHandle />
                     <ResizablePanel defaultSize={28} minSize={18} maxSize={42}>
                       <StudioPane
-                        token={profile.appToken}
+                        token={authToken}
                         notebookId={activeNotebook?.id ?? null}
                         sources={sources}
                         selectedSourceIds={selectedSourceIds}
+                        externalCommand={studioCommand}
                         onAskInThread={(text) => setPrefillPrompt({ id: Date.now(), text })}
                         onCollapse={() => setStudioCollapsed(true)}
                       />
@@ -617,9 +766,15 @@ export function App() {
         initialTab={addSourceTab}
         initialDirectType={addSourceDirectType}
         notebookId={activeNotebook?.id ?? null}
-        appToken={profile.appToken}
+        appToken={authToken}
         onClose={() => setAddSourceOpen(false)}
         onSourcesAdded={handleSourcesAdded}
+      />
+
+      <CommandPaletteDialog
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        actions={paletteActions}
       />
     </div>
   );

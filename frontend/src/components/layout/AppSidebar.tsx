@@ -46,6 +46,8 @@ interface AppSidebarProps {
   onRefreshHealth: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  demoMode?: boolean;
+  onToggleDemoMode?: () => void;
 }
 
 export function AppSidebar({
@@ -64,6 +66,8 @@ export function AppSidebar({
   onRefreshHealth,
   mobileOpen,
   onCloseMobile,
+  demoMode = false,
+  onToggleDemoMode,
 }: AppSidebarProps) {
   const [recentsOpen, setRecentsOpen] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -523,15 +527,25 @@ export function AppSidebar({
             <button
               type="button"
               role="menuitem"
-              disabled
-              title="Offline demo mode unlocks in Phase 12"
-              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[#9c998f] opacity-70"
+              onClick={() => {
+                setMenuOpen(false);
+                onToggleDemoMode?.();
+              }}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#32302b]"
             >
               <span className="flex items-center gap-2.5">
-                <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Demo mode (?demo=1)
+                <PlayCircle className="h-3.5 w-3.5 text-[#d97757]" aria-hidden="true" />
+                {demoMode ? "Exit demo mode" : "Demo mode (?demo=1)"}
               </span>
-              <span className="font-mono text-[10px]">P12</span>
+              <span
+                className={
+                  demoMode
+                    ? "rounded bg-[#d97757]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#d97757]"
+                    : "font-mono text-[10px] text-[#9c998f]"
+                }
+              >
+                {demoMode ? "ON" : "Offline"}
+              </span>
             </button>
             <button
               type="button"

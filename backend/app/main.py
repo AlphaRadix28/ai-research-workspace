@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for the AI Research Workspace (Phase 10)."""
+"""FastAPI entrypoint for the AI Research Workspace (Phase 11)."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await close_mongo(application)
 
-    app = FastAPI(title="AI Research Workspace API", version="0.10.0", lifespan=lifespan)
+    app = FastAPI(title="AI Research Workspace API", version="0.13.0", lifespan=lifespan)
 
     if settings is not None:
         app.dependency_overrides[get_settings] = lambda: cfg
@@ -73,7 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "service": "api",
-            "phase": 10,
+            "phase": 13,
             "mongo": "connected" if mongo_ready else "unconfigured",
             "chains": {
                 "research": [f"{e.provider}:{e.model}" for e in cfg.chain_research],

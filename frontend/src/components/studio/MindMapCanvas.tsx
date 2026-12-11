@@ -25,7 +25,12 @@ import {
   Minimize2,
   Sparkles,
 } from "lucide-react";
-import type { Citation, MindMapNodeData, StudioArtifact } from "@/lib/types";
+import type {
+  Citation,
+  MindMapArtifactData,
+  MindMapNodeData,
+  StudioArtifact,
+} from "@/lib/types";
 import { formatLocatorLabel } from "@/components/thread/CitationDrawer";
 
 const NODE_WIDTH = 210;
@@ -292,7 +297,7 @@ function InnerFlow({
 }
 
 interface MindMapCanvasProps {
-  artifact: StudioArtifact;
+  artifact: StudioArtifact<MindMapArtifactData>;
   onSelectCitation: (citation: Citation) => void;
   onAskAboutNode: (node: MindMapNodeData) => void;
 }

@@ -113,6 +113,14 @@ export interface PlanPayload {
   sources: string[];
 }
 
+export interface ConsensusPayload {
+  verdict: string;
+  pros: string[];
+  cons: string[];
+  links: string[];
+  item_count: number;
+}
+
 export interface ChatMessage {
   id: string;
   notebook_id: string;
@@ -122,6 +130,7 @@ export interface ChatMessage {
   citations: Citation[];
   trace: TraceStep[];
   plan?: PlanPayload | null;
+  consensus?: ConsensusPayload | null;
   model?: string | null;
   created_at: string;
 }
@@ -144,12 +153,93 @@ export interface MindMapArtifactData {
   nodes: MindMapNodeData[];
 }
 
-export interface StudioArtifact {
+export type ReportKind = "briefing" | "study_guide" | "faq";
+
+export interface ReportArtifactData {
+  title: string;
+  markdown: string;
+}
+
+export interface FlashcardItem {
+  front: string;
+  back: string;
+  citation: string;
+}
+
+export interface FlashcardsArtifactData {
+  cards: FlashcardItem[];
+}
+
+export interface QuizQuestionItem {
+  question: string;
+  options: string[];
+  answer_index: number;
+  explanation: string;
+  citation: string;
+}
+
+export interface QuizArtifactData {
+  questions: QuizQuestionItem[];
+}
+
+export interface TableRowData {
+  cells: string[];
+  citations: string[];
+}
+
+export interface TableArtifactData {
+  columns: string[];
+  rows: TableRowData[];
+}
+
+export interface DisagreementItemData {
+  claim: string;
+  side_a: string;
+  cites_a: string[];
+  side_b: string;
+  cites_b: string[];
+}
+
+export interface DisagreementArtifactData {
+  items: DisagreementItemData[];
+}
+
+export interface TimelineEventData {
+  date: string;
+  event: string;
+  citation: string;
+}
+
+export interface TimelineArtifactData {
+  events: TimelineEventData[];
+}
+
+export interface AudioTurnData {
+  speaker: "A" | "B";
+  text: string;
+}
+
+export interface AudioArtifactData {
+  turns: AudioTurnData[];
+}
+
+export interface SlideItemData {
+  title: string;
+  bullets: string[];
+  notes: string;
+  citations: string[];
+}
+
+export interface SlidesArtifactData {
+  slides: SlideItemData[];
+}
+
+export interface StudioArtifact<TData = unknown> {
   id: string;
   notebook_id: string;
   type: string;
   cache_key: string;
-  data: MindMapArtifactData;
+  data: TData;
   citations: Citation[];
   created_at: string;
 }

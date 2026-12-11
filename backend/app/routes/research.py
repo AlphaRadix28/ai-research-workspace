@@ -22,6 +22,7 @@ from app.config import Settings, get_settings
 from app.db import get_db
 from app.schemas import (
     Citation,
+    ConsensusPayload,
     MessageListOut,
     MessageOut,
     PlanPayload,
@@ -199,6 +200,7 @@ async def list_messages(
             citations=[Citation(**c) for c in doc.get("citations", [])],
             trace=[TraceStep(**t) for t in doc.get("trace", [])],
             plan=PlanPayload(**doc["plan"]) if doc.get("plan") else None,
+            consensus=ConsensusPayload(**doc["consensus"]) if doc.get("consensus") else None,
             model=doc.get("model"),
             created_at=doc["created_at"],
         )
@@ -489,6 +491,18 @@ async def stream_research(
             valid_sids = {c.sid for c in retrieval.citations}
             clean_answer = sanitize_response_citations(raw_answer, valid_sids)
 
+            consensus_card: ConsensusPayload | None = None
+            if payload.mode == "research" and retrieval.citations:
+                from app.services.study_studio import build_consensus_payload
+
+                consensus_card = await build_consensus_payload(
+                    question=payload.question,
+                    citations=retrieval.citations,
+                    llm_router=llm_router,
+                )
+                if consensus_card is not None:
+                    yield _sse("consensus", consensus_card.model_dump())
+
             gen_ms = int((time.monotonic() - t_gen_start) * 1000)
             gen_done_trace = TraceStep(
                 step="generate",
@@ -528,6 +542,7 @@ async def stream_research(
                     "citations": [c.model_dump() for c in retrieval.citations],
                     "trace": [t.model_dump(exclude_none=True) for t in trace_log],
                     "plan": active_plan.model_dump() if active_plan else None,
+                    "consensus": consensus_card.model_dump() if consensus_card else None,
                     "model": selected_model,
                     "created_at": assistant_ts,
                 }

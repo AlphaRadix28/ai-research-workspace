@@ -3,12 +3,15 @@ import type {
   ChatMessage,
   Citation,
   CompletedPart,
+  ConsensusPayload,
   DirectSourceType,
   ErrorCode,
   HealthPayload,
+  MindMapArtifactData,
   Notebook,
   PageRangeSpec,
   PlanPayload,
+  ReportKind,
   ResearchMode,
   SourceItem,
   StudioArtifact,
@@ -19,9 +22,28 @@ import type {
   UploadInitResponse,
 } from "./types";
 
+import {
+  DEMO_ARTIFACTS,
+  DEMO_CITATIONS,
+  DEMO_HEALTH,
+  DEMO_MESSAGES,
+  DEMO_NOTEBOOK,
+  DEMO_SOURCES,
+  getDemoPlan,
+  getDemoTraceSteps,
+} from "./demoData";
+
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.toString().replace(/\/+$/, "") ||
   "http://localhost:8000";
+
+export function isDemoMode(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("demo") === "1";
+}
+
+const demoMessagesStore: ChatMessage[] = [...DEMO_MESSAGES];
+const demoSourcesStore: SourceItem[] = [...DEMO_SOURCES];
 
 export class ApiClientError extends Error {
   readonly status: number;
@@ -96,6 +118,7 @@ async function apiRequest<T>(
 }
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthPayload> {
+  if (isDemoMode()) return DEMO_HEALTH;
   return apiRequest<HealthPayload>("/health", { signal });
 }
 
@@ -103,6 +126,7 @@ export async function fetchNotebooks(
   token: string,
   signal?: AbortSignal,
 ): Promise<Notebook[]> {
+  if (isDemoMode()) return [DEMO_NOTEBOOK];
   const data = await apiRequest<{ notebooks: Notebook[] }>("/notebooks", {
     token,
     signal,
@@ -136,6 +160,7 @@ export async function fetchSources(
   notebookId: string,
   signal?: AbortSignal,
 ): Promise<SourceItem[]> {
+  if (isDemoMode()) return [...demoSourcesStore];
   const data = await apiRequest<{ sources: SourceItem[] }>(
     `/notebooks/${encodeURIComponent(notebookId)}/sources`,
     { token, signal },
@@ -153,6 +178,24 @@ export async function createDirectSource(
     content?: string;
   },
 ): Promise<SourceItem> {
+  if (isDemoMode()) {
+    const created: SourceItem = {
+      id: `demo-src-${Date.now()}`,
+      notebook_id: notebookId,
+      type: payload.type,
+      title: payload.title || "Saved Demo Note",
+      url: payload.url || null,
+      status: "ready",
+      total_pages: 1,
+      processed_pages: 1,
+      last_processed_page: 1,
+      summary: (payload.content || payload.url || "Saved offline item").slice(0, 140),
+      key_topics: ["Demo"],
+      created_at: new Date().toISOString(),
+    };
+    demoSourcesStore.unshift(created);
+    return created;
+  }
   return apiRequest<SourceItem>(
     `/notebooks/${encodeURIComponent(notebookId)}/sources`,
     {
@@ -281,6 +324,7 @@ export async function fetchMessages(
   notebookId: string,
   signal?: AbortSignal,
 ): Promise<ChatMessage[]> {
+  if (isDemoMode()) return [...demoMessagesStore];
   const data = await apiRequest<{ messages: ChatMessage[] }>(
     `/notebooks/${encodeURIComponent(notebookId)}/messages`,
     { token, signal },
@@ -294,6 +338,7 @@ export async function planResearch(
   payload: { question: string; toggles: ToggleSource[] },
   signal?: AbortSignal,
 ): Promise<PlanPayload> {
+  if (isDemoMode()) return getDemoPlan(payload.question);
   return apiRequest<PlanPayload>(
     `/notebooks/${encodeURIComponent(notebookId)}/plan`,
     {
@@ -311,12 +356,42 @@ export async function fetchArtifacts(
   type?: string,
   signal?: AbortSignal,
 ): Promise<StudioArtifact[]> {
+  if (isDemoMode()) {
+    return type ? DEMO_ARTIFACTS.filter((a) => a.type === type) : [...DEMO_ARTIFACTS];
+  }
   const query = type ? `?type=${encodeURIComponent(type)}` : "";
   const data = await apiRequest<{ artifacts: StudioArtifact[] }>(
     `/notebooks/${encodeURIComponent(notebookId)}/artifacts${query}`,
     { token, signal },
   );
   return data.artifacts;
+}
+
+export async function generateStudioArtifact(
+  token: string,
+  notebookId: string,
+  studioType: string,
+  payload: {
+    source_ids: string[];
+    page_ranges?: PageRangeSpec[];
+    instruction?: string;
+    report_kind?: ReportKind;
+  },
+  signal?: AbortSignal,
+): Promise<StudioArtifact> {
+  if (isDemoMode()) {
+    const match = DEMO_ARTIFACTS.find((a) => a.type === studioType);
+    if (match) return match;
+  }
+  return apiRequest<StudioArtifact>(
+    `/notebooks/${encodeURIComponent(notebookId)}/studio/${encodeURIComponent(studioType)}`,
+    {
+      method: "POST",
+      token,
+      body: payload,
+      signal,
+    },
+  );
 }
 
 export async function generateMindMap(
@@ -328,16 +403,14 @@ export async function generateMindMap(
     instruction?: string;
   },
   signal?: AbortSignal,
-): Promise<StudioArtifact> {
-  return apiRequest<StudioArtifact>(
-    `/notebooks/${encodeURIComponent(notebookId)}/studio/mindmap`,
-    {
-      method: "POST",
-      token,
-      body: payload,
-      signal,
-    },
-  );
+): Promise<StudioArtifact<MindMapArtifactData>> {
+  return generateStudioArtifact(
+    token,
+    notebookId,
+    "mindmap",
+    payload,
+    signal,
+  ) as Promise<StudioArtifact<MindMapArtifactData>>;
 }
 
 export type ResearchSseEvent =
@@ -345,6 +418,7 @@ export type ResearchSseEvent =
   | { event: "sources"; data: Citation[] }
   | { event: "token"; data: { text: string } }
   | { event: "plan"; data: PlanPayload }
+  | { event: "consensus"; data: ConsensusPayload }
   | { event: "done"; data: { message_id: string; model: string } }
   | { event: "error"; data: ApiErrorPayload };
 
@@ -385,6 +459,8 @@ function parseSseBlock(block: string): ResearchSseEvent | null {
         return { event: "token", data: parsed as { text: string } };
       case "plan":
         return { event: "plan", data: parsed as PlanPayload };
+      case "consensus":
+        return { event: "consensus", data: parsed as ConsensusPayload };
       case "done":
         return { event: "done", data: parsed as { message_id: string; model: string } };
       case "error":
@@ -410,6 +486,66 @@ export async function streamResearch(
   onEvent: (event: ResearchSseEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  if (isDemoMode()) {
+    const trace = getDemoTraceSteps();
+    const plan = payload.plan ?? getDemoPlan(payload.question);
+    const answerText =
+      `Offline Demo replay for **"${payload.question}"**:\n\n` +
+      `- Paged KV blocks avoid 60–80% HBM fragmentation waste [S1], letting the scheduler batch more concurrent tokens before swapping [S3].\n` +
+      `- Hopper warp-specialized attention overlaps TMA data loads with FP8/FP16 tensor-core execution [S2].`;
+
+    for (const step of trace) {
+      if (signal?.aborted) return;
+      onEvent({ event: "trace", data: step });
+    }
+    onEvent({ event: "plan", data: plan });
+    onEvent({ event: "sources", data: DEMO_CITATIONS });
+    const demoConsensus: ConsensusPayload = {
+      verdict: "Strong agreement across systems papers and code that paged KV blocks + async kernels complement each other.",
+      pros: [
+        "Eliminates 60-80% contiguous HBM allocation waste [S1]",
+        "Overlaps async TMA loads with Hopper tensor cores [S2]",
+      ],
+      cons: ["Requires block-table scheduling overhead under extreme preemption [S3]"],
+      links: ["https://arxiv.org/abs/2407.08608", "https://github.com/vllm-project/vllm"],
+      item_count: 3,
+    };
+    onEvent({ event: "consensus", data: demoConsensus });
+    for (const chunk of answerText.match(/.{1,36}/g) ?? [answerText]) {
+      if (signal?.aborted) return;
+      await new Promise((r) => setTimeout(r, 15));
+      onEvent({ event: "token", data: { text: chunk } });
+    }
+    const msgId = `demo-msg-${Date.now()}`;
+    demoMessagesStore.push(
+      {
+        id: `${msgId}-u`,
+        notebook_id: notebookId,
+        role: "user",
+        mode: payload.mode,
+        content: payload.question,
+        citations: [],
+        trace: [],
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: msgId,
+        notebook_id: notebookId,
+        role: "assistant",
+        mode: payload.mode,
+        content: answerText,
+        citations: DEMO_CITATIONS,
+        trace,
+        plan,
+        consensus: demoConsensus,
+        model: "gemini:gemini-2.5-pro (demo)",
+        created_at: new Date().toISOString(),
+      },
+    );
+    onEvent({ event: "done", data: { message_id: msgId, model: "gemini:gemini-2.5-pro (demo)" } });
+    return;
+  }
+
   let response: Response;
   try {
     response = await fetch(
