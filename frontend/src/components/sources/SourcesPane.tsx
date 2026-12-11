@@ -11,6 +11,7 @@ import {
   Globe,
   Loader2,
   PanelLeftClose,
+  PlayCircle,
   Plus,
   RotateCw,
   Search,
@@ -46,6 +47,8 @@ function sourceIcon(type: string) {
       return FolderGit2;
     case "audio":
       return AudioLines;
+    case "youtube":
+      return PlayCircle;
     case "epub":
       return BookOpen;
     default:

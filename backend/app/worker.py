@@ -27,7 +27,9 @@ from app.services.ingest import (
     upsert_unit_chunks,
     validate_pdf_magic_bytes,
 )
+from app.services.media_parsers import AudioTranscriberProtocol, extract_audio_units
 from app.services.parsers import extract_rich_document_units
+from app.services.repo_ingester import parse_repo_zip
 from app.services.r2 import R2ServiceProtocol, get_r2_client
 from app.services.llm import LLMRouter
 from app.services.summaries import generate_source_summary
@@ -136,6 +138,7 @@ async def process_job(
     probe_fn: ProbeFn = probe_vector_index,
     llm_router: LLMRouter | None = None,
     ocr_engine: OcrEngineProtocol | None = None,
+    audio_transcriber: AudioTranscriberProtocol | None = None,
     lease_seconds: int = 120,
 ) -> None:
     """Execute one ingestion job with batch checkpointing and guaranteed temp cleanup."""
@@ -159,12 +162,12 @@ async def process_job(
 
     try:
         if r2_key:
-            if source_type not in {"pdf", "docx", "pptx", "epub"}:
-                raise ValueError(
-                    f"Worker ingestion for '{source_type}' unlocks in Phase 10."
-                )
+            allowed_binary = {"pdf", "docx", "pptx", "epub", "repo", "audio"}
+            if source_type not in allowed_binary:
+                raise ValueError(f"Unsupported binary source type: '{source_type}'.")
             active_r2 = r2 or get_r2_client(settings)
-            fd, tmp_path = tempfile.mkstemp(prefix="ingest_", suffix=f".{source_type}")
+            suffix = ".zip" if source_type == "repo" else f".{source_type}"
+            fd, tmp_path = tempfile.mkstemp(prefix="ingest_", suffix=suffix)
             os.close(fd)
             await active_r2.download_to_file(str(r2_key), tmp_path)
 
@@ -213,12 +216,27 @@ async def process_job(
                         probe_vec=probe_vec,
                     )
             else:
-                rich_units = await asyncio.to_thread(
-                    extract_rich_document_units,
-                    tmp_path,
-                    source_type,
-                    settings.max_unzipped_bytes,
-                )
+                if source_type == "repo":
+                    rich_units = await asyncio.to_thread(
+                        parse_repo_zip,
+                        tmp_path,
+                        settings.max_unzipped_bytes,
+                        chunk_tokens=settings.chunk_tokens,
+                    )
+                elif source_type == "audio":
+                    rich_units = await extract_audio_units(
+                        tmp_path,
+                        whisper_model=settings.whisper_model,
+                        chunk_tokens=settings.chunk_tokens,
+                        transcriber=audio_transcriber,
+                    )
+                else:
+                    rich_units = await asyncio.to_thread(
+                        extract_rich_document_units,
+                        tmp_path,
+                        source_type,
+                        settings.max_unzipped_bytes,
+                    )
                 total_pages = len(rich_units)
                 await db["sources"].update_one(
                     {"_id": source_id},
@@ -248,6 +266,41 @@ async def process_job(
                         lease_seconds=lease_seconds,
                         probe_vec=probe_vec,
                     )
+        elif isinstance(source.get("raw_units"), list):
+            # Multi-unit direct source (public git repo URL or YouTube transcript)
+            raw_units = [
+                (dict(u.get("locator") or {}), str(u.get("text") or ""))
+                for u in source["raw_units"]
+                if str(u.get("text") or "").strip()
+            ]
+            total_units = len(raw_units)
+            await db["sources"].update_one(
+                {"_id": source_id},
+                {"$set": {"status": "processing", "total_pages": total_units, "error": None}},
+            )
+            batch_size = max(1, settings.ingest_batch_pages)
+            start_unit = int(source.get("last_processed_page", 0)) + 1
+            for batch_start in range(start_unit, total_units + 1, batch_size):
+                batch_end = min(total_units, batch_start + batch_size - 1)
+                probe_vec = await _process_unit_batch(
+                    db=db,
+                    settings=settings,
+                    job_id=job_id,
+                    source_id=source_id,
+                    notebook_id=notebook_id,
+                    source_type=source_type,
+                    title=title,
+                    url=url,
+                    batch_units=raw_units[batch_start - 1 : batch_end],
+                    batch_end=batch_end,
+                    embedder=embedder,
+                    lease_seconds=lease_seconds,
+                    probe_vec=probe_vec,
+                )
+            await db["sources"].update_one(
+                {"_id": source_id},
+                {"$unset": {"raw_units": ""}},
+            )
         else:
             # Inline text / url / note source queued in Phase 3
             raw_text = str(source.get("raw_text") or "")

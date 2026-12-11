@@ -82,6 +82,7 @@ export function AddSourceDialog({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const [urlKind, setUrlKind] = useState<"url" | "youtube" | "repo">("url");
   const [urlValue, setUrlValue] = useState("");
   const [urlTitle, setUrlTitle] = useState("");
   const [directType, setDirectType] = useState<"text" | "note">(
@@ -95,6 +96,7 @@ export function AddSourceDialog({
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
+    setUrlKind("url");
     setDirectType(initialDirectType === "note" ? "note" : "text");
     setUploadError(null);
     setDirectError(null);
@@ -319,7 +321,7 @@ export function AddSourceDialog({
     setDirectError(null);
     try {
       const created = await createDirectSource(appToken, notebookId, {
-        type: "url",
+        type: urlKind,
         url: trimmed,
         title: urlTitle.trim() || undefined,
       });
@@ -615,12 +617,40 @@ export function AddSourceDialog({
           </div>
         ) : tab === "url" ? (
           <form onSubmit={(e) => void handleSubmitUrl(e)} className="space-y-4">
+            <div className="flex items-center gap-1.5" role="group" aria-label="URL source kind">
+              {(
+                [
+                  { id: "url", label: "Web Page" },
+                  { id: "youtube", label: "YouTube" },
+                  { id: "repo", label: "Git Repo" },
+                ] as const
+              ).map((kind) => (
+                <button
+                  key={kind.id}
+                  type="button"
+                  aria-pressed={urlKind === kind.id}
+                  onClick={() => setUrlKind(kind.id)}
+                  className={
+                    urlKind === kind.id
+                      ? "rounded-lg border border-[#d97757]/60 bg-[#d97757]/15 px-3 py-1 text-xs font-medium text-[#d97757]"
+                      : "rounded-lg border border-[#383630] bg-[#141413] px-3 py-1 text-xs text-[#9c998f] hover:text-[#ecebe6]"
+                  }
+                >
+                  {kind.label}
+                </button>
+              ))}
+            </div>
+
             <div>
               <label
                 htmlFor="source-url-input"
                 className="mb-1.5 block text-xs font-medium text-[#9c998f]"
               >
-                Web Page URL (fetched via Jina Reader, SSRF-protected)
+                {urlKind === "youtube"
+                  ? "YouTube Video URL (captions extracted; upload audio if IP-blocked)"
+                  : urlKind === "repo"
+                    ? "Public Git Repository URL (shallow-cloned read-only, SSRF-protected)"
+                    : "Web Page URL (fetched via Jina Reader, SSRF-protected)"}
               </label>
               <input
                 id="source-url-input"
@@ -629,7 +659,13 @@ export function AddSourceDialog({
                 autoFocus
                 value={urlValue}
                 onChange={(e) => setUrlValue(e.target.value)}
-                placeholder="https://example.com/article"
+                placeholder={
+                  urlKind === "youtube"
+                    ? "https://www.youtube.com/watch?v=..."
+                    : urlKind === "repo"
+                      ? "https://github.com/owner/repo"
+                      : "https://example.com/article"
+                }
                 className="w-full rounded-lg border border-[#383630] bg-[#141413] px-3 py-2 text-sm text-[#ecebe6] placeholder:text-[#6f6c63]"
               />
             </div>
@@ -665,11 +701,15 @@ export function AddSourceDialog({
                 disabled={submittingDirect || !urlValue.trim()}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#d97757] px-3.5 py-1.5 text-xs font-semibold text-[#141413] disabled:opacity-50"
               >
-                {submittingDirect ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : null}
-                Add URL
-              </button>
+                  {submittingDirect ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : null}
+                  {urlKind === "youtube"
+                    ? "Add YouTube"
+                    : urlKind === "repo"
+                      ? "Clone Repo"
+                      : "Add URL"}
+                </button>
             </div>
           </form>
         ) : (

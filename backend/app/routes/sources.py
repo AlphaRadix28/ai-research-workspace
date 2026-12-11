@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Any
+from typing import Any, Awaitable, Callable
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, status
@@ -20,9 +20,42 @@ from app.schemas import (
     WorkspaceError,
     utc_now,
 )
+from app.services.media_parsers import fetch_youtube_transcript_units
+from app.services.repo_ingester import clone_and_parse_git_repo
 from app.services.url_fetcher import fetch_url_via_jina
 
 router = APIRouter(tags=["sources"])
+
+RepoCloneFn = Callable[
+    [str, Settings],
+    Awaitable[tuple[str, list[tuple[dict[str, Any], str]], str]],
+]
+YouTubeFetchFn = Callable[
+    [str, Settings],
+    Awaitable[tuple[str, str, list[tuple[dict[str, Any], str]], str]],
+]
+
+
+def get_repo_cloner() -> RepoCloneFn:
+    """Dependency returning git repo shallow-clone helper (overridable in tests)."""
+
+    async def _clone(
+        url: str, settings: Settings
+    ) -> tuple[str, list[tuple[dict[str, Any], str]], str]:
+        return await clone_and_parse_git_repo(url, settings=settings)
+
+    return _clone
+
+
+def get_youtube_fetcher() -> YouTubeFetchFn:
+    """Dependency returning YouTube caption fetcher (overridable in tests)."""
+
+    async def _fetch(
+        url: str, settings: Settings
+    ) -> tuple[str, str, list[tuple[dict[str, Any], str]], str]:
+        return await fetch_youtube_transcript_units(url, settings=settings)
+
+    return _fetch
 
 
 def _to_source_out(doc: dict[str, Any]) -> SourceOut:
@@ -71,25 +104,43 @@ async def create_source(
     _: str = Depends(verify_app_token),
     db: Any = Depends(get_db),
     settings: Settings = Depends(get_settings),
+    repo_cloner: RepoCloneFn = Depends(get_repo_cloner),
+    youtube_fetcher: YouTubeFetchFn = Depends(get_youtube_fetcher),
 ) -> SourceOut:
-    """Create a direct source (url, text, note; repo/youtube arrive in Phase 10)."""
+    """Create a direct source (url, text, note, repo git URL, or youtube URL)."""
     notebook = await db["notebooks"].find_one({"_id": notebook_id})
     if notebook is None:
         raise WorkspaceError(404, "not_found", f"Notebook '{notebook_id}' not found.")
 
-    if payload.type in {"repo", "youtube"}:
-        raise WorkspaceError(
-            400,
-            "bad_input",
-            f"Direct source type '{payload.type}' unlocks in Phase 10.",
-        )
+    text: str | None = None
+    raw_units: list[dict[str, Any]] | None = None
+    total_pages = 1
 
-    if payload.type == "url":
+    if payload.type == "repo":
+        if not payload.url:
+            raise WorkspaceError(400, "bad_input", "A valid public http(s) git URL is required.")
+        repo_title, units, content_hash = await repo_cloner(payload.url, settings)
+        title = payload.title or repo_title
+        source_url = payload.url
+        raw_units = [{"locator": loc, "text": txt} for loc, txt in units]
+        total_pages = max(1, len(raw_units))
+    elif payload.type == "youtube":
+        if not payload.url:
+            raise WorkspaceError(400, "bad_input", "A valid YouTube URL is required.")
+        yt_title, safe_url, units, content_hash = await youtube_fetcher(
+            payload.url, settings
+        )
+        title = payload.title or yt_title
+        source_url = safe_url
+        raw_units = [{"locator": loc, "text": txt} for loc, txt in units]
+        total_pages = max(1, len(raw_units))
+    elif payload.type == "url":
         if not payload.url:
             raise WorkspaceError(400, "bad_input", "A valid http(s) URL is required.")
         fetched_title, text = await fetch_url_via_jina(payload.url, db=db, settings=settings)
         title = payload.title or fetched_title
         source_url = payload.url
+        content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
     else:
         raw_text = (payload.content or "").strip()
         if not raw_text:
@@ -97,30 +148,33 @@ async def create_source(
         text = raw_text
         title = payload.title or ("Saved Note" if payload.type == "note" else "Pasted Text")
         source_url = None
+        content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
     now = utc_now()
     source_id = str(uuid4())
-    content_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-    source_doc = {
+    source_doc: dict[str, Any] = {
         "_id": source_id,
         "notebook_id": notebook_id,
         "type": payload.type,
         "title": title[:255],
         "url": source_url,
         "r2_key": None,
-        "raw_text": text,
         "content_hash": content_hash,
         "status": "queued",
         "error": None,
         "index_warning": None,
-        "total_pages": 1,
+        "total_pages": total_pages,
         "processed_pages": 0,
         "last_processed_page": 0,
         "summary": "",
         "key_topics": [],
         "created_at": now,
     }
+    if text is not None:
+        source_doc["raw_text"] = text
+    if raw_units is not None:
+        source_doc["raw_units"] = raw_units
     await db["sources"].insert_one(source_doc)
 
     job_doc = {

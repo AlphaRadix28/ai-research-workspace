@@ -18,7 +18,7 @@ export interface Notebook {
 }
 
 export type BinarySourceType = "pdf" | "docx" | "pptx" | "epub" | "audio" | "repo";
-export type DirectSourceType = "url" | "text" | "note";
+export type DirectSourceType = "url" | "text" | "note" | "repo" | "youtube";
 export type SourceStatus = "queued" | "processing" | "indexing" | "ready" | "error";
 
 export interface SourceItem {
