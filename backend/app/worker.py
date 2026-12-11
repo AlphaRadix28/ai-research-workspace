@@ -19,6 +19,7 @@ from app.db import ensure_standard_indexes
 from app.schemas import utc_now
 from app.services.embeddings import EmbedderProtocol, pack_vector
 from app.services.ingest import (
+    OcrEngineProtocol,
     extract_pdf_page_batch,
     get_pdf_page_count,
     probe_vector_index,
@@ -26,6 +27,7 @@ from app.services.ingest import (
     upsert_unit_chunks,
     validate_pdf_magic_bytes,
 )
+from app.services.parsers import extract_rich_document_units
 from app.services.r2 import R2ServiceProtocol, get_r2_client
 from app.services.llm import LLMRouter
 from app.services.summaries import generate_source_summary
@@ -78,6 +80,52 @@ async def _renew_lease(db: Any, job_id: str, lease_seconds: int) -> None:
     )
 
 
+async def _process_unit_batch(
+    *,
+    db: Any,
+    settings: Settings,
+    job_id: str,
+    source_id: str,
+    notebook_id: str,
+    source_type: str,
+    title: str,
+    url: str | None,
+    batch_units: list[tuple[dict[str, Any], str]],
+    batch_end: int,
+    embedder: EmbedderProtocol | None,
+    lease_seconds: int,
+    probe_vec: Binary | None,
+) -> Binary | None:
+    """Embed/upsert one unit batch, persist checkpoint, renew lease, and collect garbage."""
+    _, first_vec = await upsert_unit_chunks(
+        db=db,
+        settings=settings,
+        notebook_id=notebook_id,
+        source_id=source_id,
+        source_type=source_type,
+        title=title,
+        url=url,
+        units=batch_units,
+        embedder=embedder,
+    )
+    if probe_vec is None and first_vec is not None:
+        probe_vec = first_vec
+
+    await db["sources"].update_one(
+        {"_id": source_id},
+        {
+            "$set": {
+                "processed_pages": batch_end,
+                "last_processed_page": batch_end,
+            }
+        },
+    )
+    await _renew_lease(db, job_id, lease_seconds)
+    del batch_units
+    gc.collect()
+    return probe_vec
+
+
 async def process_job(
     job: dict[str, Any],
     *,
@@ -87,6 +135,7 @@ async def process_job(
     embedder: EmbedderProtocol | None = None,
     probe_fn: ProbeFn = probe_vector_index,
     llm_router: LLMRouter | None = None,
+    ocr_engine: OcrEngineProtocol | None = None,
     lease_seconds: int = 120,
 ) -> None:
     """Execute one ingestion job with batch checkpointing and guaranteed temp cleanup."""
@@ -110,63 +159,95 @@ async def process_job(
 
     try:
         if r2_key:
-            if source_type != "pdf":
+            if source_type not in {"pdf", "docx", "pptx", "epub"}:
                 raise ValueError(
-                    f"Worker ingestion for '{source_type}' unlocks in Phases 9–10."
+                    f"Worker ingestion for '{source_type}' unlocks in Phase 10."
                 )
             active_r2 = r2 or get_r2_client(settings)
-            fd, tmp_path = tempfile.mkstemp(prefix="ingest_", suffix=".pdf")
+            fd, tmp_path = tempfile.mkstemp(prefix="ingest_", suffix=f".{source_type}")
             os.close(fd)
             await active_r2.download_to_file(str(r2_key), tmp_path)
 
-            validate_pdf_magic_bytes(tmp_path)
             content_hash = await asyncio.to_thread(stream_file_sha256, tmp_path)
-            total_pages = await get_pdf_page_count(tmp_path)
-
-            await db["sources"].update_one(
-                {"_id": source_id},
-                {
-                    "$set": {
-                        "status": "processing",
-                        "total_pages": total_pages,
-                        "content_hash": content_hash,
-                        "error": None,
-                    }
-                },
-            )
-
-            start_page = int(source.get("last_processed_page", 0)) + 1
             batch_size = max(1, settings.ingest_batch_pages)
+            start_page = int(source.get("last_processed_page", 0)) + 1
 
-            for batch_start in range(start_page, total_pages + 1, batch_size):
-                batch_end = min(total_pages, batch_start + batch_size - 1)
-                pages = await extract_pdf_page_batch(tmp_path, batch_start, batch_end)
-                _, first_vec = await upsert_unit_chunks(
-                    db=db,
-                    settings=settings,
-                    notebook_id=notebook_id,
-                    source_id=source_id,
-                    source_type=source_type,
-                    title=title,
-                    url=url,
-                    units=[({"page": p_num}, txt) for p_num, txt in pages],
-                    embedder=embedder,
-                )
-                if probe_vec is None and first_vec is not None:
-                    probe_vec = first_vec
-
+            if source_type == "pdf":
+                validate_pdf_magic_bytes(tmp_path)
+                total_pages = await get_pdf_page_count(tmp_path)
                 await db["sources"].update_one(
                     {"_id": source_id},
                     {
                         "$set": {
-                            "processed_pages": batch_end,
-                            "last_processed_page": batch_end,
+                            "status": "processing",
+                            "total_pages": total_pages,
+                            "content_hash": content_hash,
+                            "error": None,
                         }
                     },
                 )
-                await _renew_lease(db, job_id, lease_seconds)
-                del pages
-                gc.collect()
+                for batch_start in range(start_page, total_pages + 1, batch_size):
+                    batch_end = min(total_pages, batch_start + batch_size - 1)
+                    pages = await extract_pdf_page_batch(
+                        tmp_path,
+                        batch_start,
+                        batch_end,
+                        ocr_min_chars=settings.ocr_min_chars,
+                        ocr_dpi=settings.ocr_dpi,
+                        ocr_langs=settings.ocr_langs,
+                        ocr_engine=ocr_engine,
+                    )
+                    probe_vec = await _process_unit_batch(
+                        db=db,
+                        settings=settings,
+                        job_id=job_id,
+                        source_id=source_id,
+                        notebook_id=notebook_id,
+                        source_type=source_type,
+                        title=title,
+                        url=url,
+                        batch_units=[({"page": p_num}, txt) for p_num, txt in pages],
+                        batch_end=batch_end,
+                        embedder=embedder,
+                        lease_seconds=lease_seconds,
+                        probe_vec=probe_vec,
+                    )
+            else:
+                rich_units = await asyncio.to_thread(
+                    extract_rich_document_units,
+                    tmp_path,
+                    source_type,
+                    settings.max_unzipped_bytes,
+                )
+                total_pages = len(rich_units)
+                await db["sources"].update_one(
+                    {"_id": source_id},
+                    {
+                        "$set": {
+                            "status": "processing",
+                            "total_pages": total_pages,
+                            "content_hash": content_hash,
+                            "error": None,
+                        }
+                    },
+                )
+                for batch_start in range(start_page, total_pages + 1, batch_size):
+                    batch_end = min(total_pages, batch_start + batch_size - 1)
+                    probe_vec = await _process_unit_batch(
+                        db=db,
+                        settings=settings,
+                        job_id=job_id,
+                        source_id=source_id,
+                        notebook_id=notebook_id,
+                        source_type=source_type,
+                        title=title,
+                        url=url,
+                        batch_units=rich_units[batch_start - 1 : batch_end],
+                        batch_end=batch_end,
+                        embedder=embedder,
+                        lease_seconds=lease_seconds,
+                        probe_vec=probe_vec,
+                    )
         else:
             # Inline text / url / note source queued in Phase 3
             raw_text = str(source.get("raw_text") or "")
@@ -203,7 +284,7 @@ async def process_job(
                         "status": "error",
                         "processed_pages": 0,
                         "last_processed_page": 0,
-                        "error": "No extractable text found (scanned PDF OCR unlocks in Phase 9).",
+                        "error": "No extractable text found (including OCR fallback).",
                     }
                 },
             )

@@ -254,7 +254,7 @@ export function StudioPane({
                   className="inline-flex items-center gap-1 rounded-md border border-[#2f2e29] px-2 py-1 font-mono text-[10px] text-[#9c998f] hover:border-[#383630] hover:text-[#ecebe6]"
                 >
                   <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-                  Ranges ({readySelectedSources.length} src)
+                  Page / Slide / Sec Ranges ({readySelectedSources.length} src)
                 </button>
 
                 <button

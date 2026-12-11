@@ -8,7 +8,7 @@ import hashlib
 import logging
 import threading
 import time
-from typing import Any
+from typing import Any, Protocol
 from uuid import uuid4
 
 from bson.binary import Binary
@@ -28,6 +28,34 @@ logger = logging.getLogger("workspace.ingest")
 
 # PDFium is not thread-safe; serialize all calls under one lock.
 _PDFIUM_LOCK = threading.Lock()
+_MISSING_TESSERACT_WARNED = False
+
+
+class OcrEngineProtocol(Protocol):
+    """Protocol for OCR engines (allows deterministic unit tests)."""
+
+    def extract_text(self, image: Any, langs: str) -> str: ...
+
+
+class TesseractOcrEngine:
+    """pytesseract wrapper handling missing system binary gracefully."""
+
+    def extract_text(self, image: Any, langs: str) -> str:
+        global _MISSING_TESSERACT_WARNED
+        import pytesseract
+
+        try:
+            return pytesseract.image_to_string(image, lang=langs or "eng") or ""
+        except pytesseract.TesseractNotFoundError:
+            if not _MISSING_TESSERACT_WARNED:
+                logger.warning(
+                    "Tesseract OCR binary not found in PATH; scanned PDF OCR skipped."
+                )
+                _MISSING_TESSERACT_WARNED = True
+            return ""
+        except Exception as exc:
+            logger.warning("Tesseract OCR failed on page image: %s", exc)
+            return ""
 
 
 def chunk_text(text: str, chunk_tokens: int, chunk_overlap: int) -> list[str]:
@@ -109,13 +137,20 @@ async def extract_pdf_page_batch(
     file_path: str,
     start_page: int,
     end_page: int,
+    *,
+    ocr_min_chars: int = 50,
+    ocr_dpi: int = 200,
+    ocr_langs: str = "eng",
+    ocr_engine: OcrEngineProtocol | None = None,
 ) -> list[tuple[int, str]]:
-    """Extract 1-indexed inclusive [start_page, end_page] text under the PDFium lock."""
+    """Extract 1-indexed [start_page, end_page] text with Tesseract OCR fallback under PDFium lock."""
+    active_ocr = ocr_engine or TesseractOcrEngine()
 
     def _extract() -> list[tuple[int, str]]:
         import pypdfium2 as pdfium
 
         results: list[tuple[int, str]] = []
+        render_scale = max(72, ocr_dpi) / 72.0
         with _PDFIUM_LOCK:
             pdf = pdfium.PdfDocument(file_path)
             try:
@@ -124,9 +159,21 @@ async def extract_pdf_page_batch(
                 for page_num in range(max(1, start_page), upper + 1):
                     page = pdf[page_num - 1]
                     textpage = page.get_textpage()
+                    pil_img = None
+                    bitmap = None
                     try:
                         text = textpage.get_text_range() or ""
+                        if ocr_min_chars > 0 and len(text.strip()) < ocr_min_chars:
+                            bitmap = page.render(scale=render_scale)
+                            pil_img = bitmap.to_pil()
+                            ocr_text = active_ocr.extract_text(pil_img, ocr_langs) or ""
+                            if len(ocr_text.strip()) > len(text.strip()):
+                                text = ocr_text
                     finally:
+                        if pil_img is not None and hasattr(pil_img, "close"):
+                            pil_img.close()
+                        if bitmap is not None:
+                            bitmap.close()
                         textpage.close()
                         page.close()
                     results.append((page_num, text))
