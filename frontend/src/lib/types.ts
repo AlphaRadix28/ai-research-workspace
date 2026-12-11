@@ -17,6 +17,66 @@ export interface Notebook {
   created_at: string;
 }
 
+export type BinarySourceType = "pdf" | "docx" | "pptx" | "epub" | "audio" | "repo";
+export type DirectSourceType = "url" | "text" | "note";
+export type SourceStatus = "queued" | "processing" | "indexing" | "ready" | "error";
+
+export interface SourceItem {
+  id: string;
+  notebook_id: string;
+  type: string;
+  title: string;
+  url?: string | null;
+  status: SourceStatus;
+  error?: string | null;
+  index_warning?: string | null;
+  total_pages: number;
+  processed_pages: number;
+  last_processed_page: number;
+  summary: string;
+  key_topics: string[];
+  created_at?: string | null;
+}
+
+export interface UploadInitFileSpec {
+  filename: string;
+  bytes: number;
+  source_type: BinarySourceType;
+}
+
+export interface PresignedPart {
+  part_number: number;
+  url: string;
+}
+
+export interface UploadInitFile {
+  upload_id: string;
+  r2_key: string;
+  filename: string;
+  source_type: BinarySourceType;
+  bytes: number;
+  part_size_bytes: number;
+  parts: PresignedPart[];
+}
+
+export interface UploadInitResponse {
+  session_id: string;
+  uploads: UploadInitFile[];
+}
+
+export interface CompletedPart {
+  part_number: number;
+  etag: string;
+}
+
+export interface UploadCompleteResponse {
+  upload_id: string;
+  source_id: string;
+  job_id: string;
+  status: SourceStatus;
+  bytes: number;
+}
+
 export interface HealthPayload {
   status: string;
   service: string;

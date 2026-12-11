@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, status
 from pymongo import DESCENDING
 
 from app.auth import verify_app_token
+from app.config import Settings, get_settings
 from app.db import get_db
 from app.schemas import (
     NotebookCreate,
@@ -17,20 +18,23 @@ from app.schemas import (
     WorkspaceError,
     utc_now,
 )
+from app.services.r2 import get_r2_client
 
 router = APIRouter(prefix="/notebooks", tags=["notebooks"])
 
 R2DeleteHook = Callable[[list[str]], Awaitable[None]]
 
 
-async def noop_r2_delete(keys: list[str]) -> None:
-    """Placeholder R2 object cleanup hook wired to Cloudflare R2 in Phase 3."""
-    _ = keys
+def get_r2_delete_hook(settings: Settings = Depends(get_settings)) -> R2DeleteHook:
+    """FastAPI dependency returning R2 deletion hook (overridable in tests)."""
 
+    async def _delete(keys: list[str]) -> None:
+        if not keys:
+            return
+        client = get_r2_client(settings)
+        await client.delete_objects(keys)
 
-def get_r2_delete_hook() -> R2DeleteHook:
-    """FastAPI dependency returning R2 deletion hook (overridable in tests/Phase 3)."""
-    return noop_r2_delete
+    return _delete
 
 
 @router.get("", response_model=NotebookListOut)

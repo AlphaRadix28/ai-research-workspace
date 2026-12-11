@@ -159,7 +159,7 @@ async def init_mongo(app: Any, settings: Settings) -> None:
         logger.info("MONGODB_URI not configured; skipping Atlas connection at startup.")
         return
 
-    client: AsyncMongoClient = AsyncMongoClient(settings.mongodb_uri)
+    client: AsyncMongoClient = AsyncMongoClient(settings.mongodb_uri, tz_aware=True)
     db = client[settings.mongodb_db]
     await client.admin.command("ping")
     await ensure_standard_indexes(db)
@@ -193,7 +193,7 @@ async def get_db(
         raise WorkspaceError(503, "bad_input", str(exc)) from exc
 
     # Lazy fallback if MONGODB_URI was injected after startup
-    client: AsyncMongoClient = AsyncMongoClient(uri)
+    client: AsyncMongoClient = AsyncMongoClient(uri, tz_aware=True)
     await client.admin.command("ping")
     db = client[db_name]
     await ensure_standard_indexes(db)

@@ -2,7 +2,11 @@ import { ArrowUp, Cpu, SlidersHorizontal, Terminal } from "lucide-react";
 
 const LIVE_TOGGLES = ["Web", "HN", "StackEx", "arXiv", "Reddit"] as const;
 
-export function ThreadPane() {
+interface ThreadPaneProps {
+  selectedSourceCount: number;
+}
+
+export function ThreadPane({ selectedSourceCount }: ThreadPaneProps) {
   return (
     <section
       aria-labelledby="thread-heading"
@@ -102,7 +106,7 @@ export function ThreadPane() {
               className="min-w-0 flex-1 bg-transparent text-sm text-[#ecebe6] placeholder:text-[#7c796f] focus:outline-none disabled:cursor-not-allowed"
             />
             <span className="shrink-0 font-mono text-[11px] text-[#9c998f]">
-              0 sources
+              {selectedSourceCount} {selectedSourceCount === 1 ? "source" : "sources"}
             </span>
             <button
               type="button"

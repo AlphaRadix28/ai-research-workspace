@@ -16,6 +16,10 @@ ErrorCode = Literal[
     "rate_limited",
 ]
 
+BinarySourceType = Literal["pdf", "docx", "pptx", "epub", "audio", "repo"]
+DirectSourceType = Literal["url", "text", "note", "repo", "youtube"]
+SourceStatus = Literal["queued", "processing", "indexing", "ready", "error"]
+
 
 def utc_now() -> datetime:
     """Return timezone-aware UTC timestamp."""
@@ -102,3 +106,123 @@ class NotebookListOut(BaseModel):
     """List response for notebooks."""
 
     notebooks: list[NotebookOut]
+
+
+class UploadFileSpec(BaseModel):
+    """Single file descriptor for multipart upload initialization."""
+
+    filename: str = Field(min_length=1, max_length=255)
+    bytes: int = Field(gt=0)
+    source_type: BinarySourceType
+
+    @field_validator("filename", mode="before")
+    @classmethod
+    def _strip_filename(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class UploadInitRequest(BaseModel):
+    """Request body for POST /notebooks/{id}/uploads/init."""
+
+    session_id: str = Field(min_length=1, max_length=128)
+    files: list[UploadFileSpec] = Field(min_length=1, max_length=50)
+
+    @field_validator("session_id", mode="before")
+    @classmethod
+    def _strip_session(cls, value: object) -> object:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class PresignedPartOut(BaseModel):
+    """Presigned R2 PUT URL for one multipart chunk."""
+
+    part_number: int
+    url: str
+
+
+class UploadInitFileOut(BaseModel):
+    """Initialized multipart upload metadata + presigned URLs for one file."""
+
+    upload_id: str
+    r2_key: str
+    filename: str
+    source_type: BinarySourceType
+    bytes: int
+    part_size_bytes: int
+    parts: list[PresignedPartOut]
+
+
+class UploadInitResponse(BaseModel):
+    """Batch response from uploads/init."""
+
+    session_id: str
+    uploads: list[UploadInitFileOut]
+
+
+class CompletedPartIn(BaseModel):
+    """Completed S3/R2 multipart ETag pair."""
+
+    part_number: int = Field(ge=1)
+    etag: str = Field(min_length=1)
+
+
+class UploadCompleteRequest(BaseModel):
+    """Request body for POST /uploads/{id}/complete."""
+
+    parts: list[CompletedPartIn] = Field(min_length=1)
+
+
+class UploadCompleteResponse(BaseModel):
+    """Response after completing multipart upload and queuing ingestion job."""
+
+    upload_id: str
+    source_id: str
+    job_id: str
+    status: SourceStatus
+    bytes: int
+
+
+class SourceCreateRequest(BaseModel):
+    """Request body for POST /notebooks/{id}/sources."""
+
+    type: DirectSourceType
+    title: str | None = Field(default=None, max_length=255)
+    url: str | None = Field(default=None, max_length=2048)
+    content: str | None = None
+
+    @field_validator("title", "url", mode="before")
+    @classmethod
+    def _strip_opt_str(cls, value: object) -> object:
+        if isinstance(value, str):
+            stripped = value.strip()
+            return stripped if stripped else None
+        return value
+
+
+class SourceOut(BaseModel):
+    """Serialized notebook source item."""
+
+    id: str
+    notebook_id: str
+    type: str
+    title: str
+    url: str | None = None
+    status: SourceStatus
+    error: str | None = None
+    index_warning: str | None = None
+    total_pages: int = 0
+    processed_pages: int = 0
+    last_processed_page: int = 0
+    summary: str = ""
+    key_topics: list[str] = Field(default_factory=list)
+    created_at: datetime | None = None
+
+
+class SourceListOut(BaseModel):
+    """List response for notebook sources."""
+
+    sources: list[SourceOut]

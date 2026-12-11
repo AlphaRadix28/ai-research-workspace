@@ -15,6 +15,10 @@ import {
   type HealthInfo,
   type WorkspaceProfile,
 } from "@/components/layout/SettingsDialog";
+import {
+  AddSourceDialog,
+  type AddSourceTab,
+} from "@/components/sources/AddSourceDialog";
 import { SourcesPane } from "@/components/sources/SourcesPane";
 import { StudioPane } from "@/components/studio/StudioPane";
 import { ThreadPane } from "@/components/thread/ThreadPane";
@@ -28,10 +32,13 @@ import {
   ApiClientError,
   createNotebook,
   deleteNotebook,
+  deleteSource,
   fetchHealth,
   fetchNotebooks,
+  fetchSources,
+  retrySource,
 } from "@/lib/api";
-import type { Notebook } from "@/lib/types";
+import type { DirectSourceType, Notebook, SourceItem } from "@/lib/types";
 
 type PaneId = "sources" | "thread" | "studio";
 
@@ -81,6 +88,16 @@ export function App() {
     message: "Set APP_TOKEN in Settings to load notebooks.",
   });
   const [activeNotebookId, setActiveNotebookId] = useState<string | null>(null);
+
+  const [sources, setSources] = useState<SourceItem[]>([]);
+  const [sourcesLoading, setSourcesLoading] = useState(false);
+  const [sourcesError, setSourcesError] = useState<string | null>(null);
+  const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+
+  const [addSourceOpen, setAddSourceOpen] = useState(false);
+  const [addSourceTab, setAddSourceTab] = useState<AddSourceTab>("files");
+  const [addSourceDirectType, setAddSourceDirectType] =
+    useState<DirectSourceType>("text");
 
   const [isNarrow, setIsNarrow] = useState<boolean>(() =>
     typeof window !== "undefined"
@@ -156,6 +173,41 @@ export function App() {
     [profile.appToken],
   );
 
+  const loadSources = useCallback(
+    async (notebookId: string, silent = false, signal?: AbortSignal) => {
+      if (!profile.appToken) return;
+      if (!silent) {
+        setSourcesLoading(true);
+        setSourcesError(null);
+      }
+      try {
+        const items = await fetchSources(profile.appToken, notebookId, signal);
+        setSources(items);
+        setSelectedSourceIds((prev) => {
+          if (!silent && prev.length === 0) {
+            return items.filter((s) => s.type !== "note").map((s) => s.id);
+          }
+          const valid = new Set(items.map((s) => s.id));
+          return prev.filter((id) => valid.has(id));
+        });
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (!silent) {
+          setSourcesError(
+            err instanceof Error ? err.message : "Could not load sources",
+          );
+        }
+      } finally {
+        if (!silent) {
+          setSourcesLoading(false);
+        }
+      }
+    },
+    [profile.appToken],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     void checkHealth(controller.signal);
@@ -167,6 +219,37 @@ export function App() {
     void loadNotebooks(controller.signal);
     return () => controller.abort();
   }, [loadNotebooks]);
+
+  useEffect(() => {
+    if (!activeNotebook?.id || !profile.appToken) {
+      setSources([]);
+      setSelectedSourceIds([]);
+      setSourcesError(null);
+      return;
+    }
+    const controller = new AbortController();
+    setSelectedSourceIds([]);
+    void loadSources(activeNotebook.id, false, controller.signal);
+    return () => controller.abort();
+  }, [activeNotebook?.id, profile.appToken, loadSources]);
+
+  // 3-second polling while any source is queued, processing, or indexing
+  const hasInFlightSources = sources.some(
+    (s) =>
+      s.status === "queued" ||
+      s.status === "processing" ||
+      s.status === "indexing",
+  );
+
+  useEffect(() => {
+    if (!activeNotebook?.id || !profile.appToken || !hasInFlightSources) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void loadSources(activeNotebook.id, true);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [activeNotebook?.id, profile.appToken, hasInFlightSources, loadSources]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 899px)");
@@ -232,6 +315,39 @@ export function App() {
     });
   };
 
+  const handleSourcesAdded = (created: SourceItem[]) => {
+    setSources((prev) => [...created, ...prev]);
+    setSelectedSourceIds((prev) => [
+      ...prev,
+      ...created.filter((s) => s.type !== "note").map((s) => s.id),
+    ]);
+  };
+
+  const handleToggleSource = (sourceId: string) => {
+    setSelectedSourceIds((prev) =>
+      prev.includes(sourceId)
+        ? prev.filter((id) => id !== sourceId)
+        : [...prev, sourceId],
+    );
+  };
+
+  const handleToggleAllSources = (checked: boolean) => {
+    setSelectedSourceIds(checked ? sources.map((s) => s.id) : []);
+  };
+
+  const handleDeleteSource = async (sourceId: string) => {
+    if (!profile.appToken) return;
+    await deleteSource(profile.appToken, sourceId);
+    setSources((prev) => prev.filter((s) => s.id !== sourceId));
+    setSelectedSourceIds((prev) => prev.filter((id) => id !== sourceId));
+  };
+
+  const handleRetrySource = async (sourceId: string) => {
+    if (!profile.appToken) return;
+    const updated = await retrySource(profile.appToken, sourceId);
+    setSources((prev) => prev.map((s) => (s.id === sourceId ? updated : s)));
+  };
+
   const openSettings = (section: "general" | "models" | "shortcuts" = "general") => {
     setSettingsSection(section);
     setSettingsOpen(true);
@@ -249,6 +365,31 @@ export function App() {
     setActiveTab(nextPane.id);
     document.getElementById(`tab-${nextPane.id}`)?.focus();
   };
+
+  const sourcesPaneNode = (withCollapse: boolean) => (
+    <SourcesPane
+      notebookSelected={Boolean(activeNotebook)}
+      sources={sources}
+      loading={sourcesLoading}
+      error={sourcesError}
+      selectedSourceIds={selectedSourceIds}
+      onToggleSource={handleToggleSource}
+      onToggleAll={handleToggleAllSources}
+      onOpenAddSources={() => {
+        setAddSourceTab("files");
+        setAddSourceDirectType("text");
+        setAddSourceOpen(true);
+      }}
+      onOpenCreateNote={() => {
+        setAddSourceTab("text");
+        setAddSourceDirectType("note");
+        setAddSourceOpen(true);
+      }}
+      onDeleteSource={handleDeleteSource}
+      onRetrySource={handleRetrySource}
+      onCollapse={withCollapse ? () => setSourcesCollapsed(true) : undefined}
+    />
+  );
 
   return (
     <div className="flex h-full bg-[#141413] text-[#ecebe6]">
@@ -389,9 +530,9 @@ export function App() {
                 className="min-h-0 flex-1 p-2.5"
               >
                 {activeTab === "sources" ? (
-                  <SourcesPane />
+                  sourcesPaneNode(false)
                 ) : activeTab === "thread" ? (
-                  <ThreadPane />
+                  <ThreadPane selectedSourceCount={selectedSourceIds.length} />
                 ) : (
                   <StudioPane />
                 )}
@@ -406,14 +547,14 @@ export function App() {
                 {!sourcesCollapsed ? (
                   <>
                     <ResizablePanel defaultSize={23} minSize={16} maxSize={36}>
-                      <SourcesPane onCollapse={() => setSourcesCollapsed(true)} />
+                      {sourcesPaneNode(true)}
                     </ResizablePanel>
                     <ResizableHandle />
                   </>
                 ) : null}
 
                 <ResizablePanel defaultSize={49} minSize={30}>
-                  <ThreadPane />
+                  <ThreadPane selectedSourceCount={selectedSourceIds.length} />
                 </ResizablePanel>
 
                 {!studioCollapsed ? (
@@ -439,6 +580,16 @@ export function App() {
         health={health}
         onRefreshHealth={() => void checkHealth()}
         initialSection={settingsSection}
+      />
+
+      <AddSourceDialog
+        open={addSourceOpen}
+        initialTab={addSourceTab}
+        initialDirectType={addSourceDirectType}
+        notebookId={activeNotebook?.id ?? null}
+        appToken={profile.appToken}
+        onClose={() => setAddSourceOpen(false)}
+        onSourcesAdded={handleSourcesAdded}
       />
     </div>
   );
